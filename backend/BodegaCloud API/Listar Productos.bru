@@ -1,0 +1,21 @@
+meta {
+  name: Listar Productos
+  type: http
+  seq: 2
+}
+
+get {
+  url: http://localhost:3001/api/productos
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

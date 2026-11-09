@@ -1,0 +1,21 @@
+meta {
+  name: Desactivar Producto
+  type: http
+  seq: 7
+}
+
+patch {
+  url: http://localhost:3001/api/productos/4/desactivar
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cajeroToken}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

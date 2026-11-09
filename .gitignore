@@ -1,0 +1,35 @@
+﻿# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+
+# Dependencias
+node_modules/
+**/node_modules/
+
+# Archivos temporales
+*.log
+.DS_Store
+Thumbs.db
+
+# Compilaciones
+dist/
+build/
+coverage/
+
+# Archivos locales de desarrollo
+.vscode/
+
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+
+# Dependencias
+node_modules/
+
+# Respaldos
+frontend-RESPALDO/
+
+# Archivos locales de Bruno
+*.bru.bak

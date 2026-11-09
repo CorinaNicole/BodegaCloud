@@ -1,0 +1,28 @@
+meta {
+  name: Crear Categoría
+  type: http
+  seq: 11
+}
+
+post {
+  url: http://localhost:3001/api/categorias
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cajeroToken}}
+}
+
+body:json {
+  {
+    "nombre": "Categoría de prueba JWT",
+    "descripcion": "Prueba de permisos del Cajero"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

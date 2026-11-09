@@ -1,0 +1,21 @@
+meta {
+  name: Listar Categorías
+  type: http
+  seq: 9
+}
+
+get {
+  url: http://localhost:3001/api/categorias
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

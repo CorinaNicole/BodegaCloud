@@ -1,0 +1,16 @@
+meta {
+  name: Consultar Producto por ID
+  type: http
+  seq: 6
+}
+
+get {
+  url: http://localhost:3001/api/productos/4
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  forwardAuthorizationHeader: false
+}

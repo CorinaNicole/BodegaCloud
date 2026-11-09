@@ -1,0 +1,32 @@
+meta {
+  name: Crear Producto
+  type: http
+  seq: 3
+}
+
+post {
+  url: http://127.0.0.1:3000/api/productos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cajeroToken}}
+}
+
+body:json {
+  {
+    "categoria_id": 1,
+    "nombre": "Inca Kola 500 ml",
+    "descripcion": "Gaseosa Inca Kola, botella personal de 500 ml",
+    "unidad_base": "UND",
+    "stock_minimo": 10
+  }
+  
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

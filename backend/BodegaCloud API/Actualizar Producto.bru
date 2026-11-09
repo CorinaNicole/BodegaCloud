@@ -1,0 +1,31 @@
+meta {
+  name: Actualizar Producto
+  type: http
+  seq: 5
+}
+
+put {
+  url: http://localhost:3001/api/productos/4
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cajeroToken}}
+}
+
+body:json {
+  {
+    "categoria_id": 1,
+    "nombre": "Inca Kola Original 500 ml",
+    "descripcion": "Gaseosa Inca Kola sabor original, botella personal de 500 ml",
+    "unidad_base": "UND",
+    "stock_minimo": 15
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

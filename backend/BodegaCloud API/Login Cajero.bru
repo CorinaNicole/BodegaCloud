@@ -1,0 +1,38 @@
+meta {
+  name: Login Cajero
+  type: http
+  seq: 8
+}
+
+post {
+  url: http://localhost:3001/api/auth/login
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{cajeroToken}}
+}
+
+body:json {
+  {
+    "email": "cajero.prueba@bodegacloud.example",
+    "password": "{{cajeroPassword}}"
+  }
+}
+
+script:post-response {
+  
+  const respuesta = res.getBody();
+  
+  if (respuesta.token && respuesta.usuario?.rol === "CAJERO") {
+    bru.setEnvVar("cajeroToken", respuesta.token);
+  }
+  
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
