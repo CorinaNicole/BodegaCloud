@@ -15,7 +15,7 @@ function Button({
     primary:
       "bg-brand-600 text-white hover:bg-brand-700",
     secondary:
-      "border border-border bg-white text-text-primary hover:bg-background",
+      "border border-border bg-surface text-text-primary hover:bg-background",
     danger:
       "bg-danger text-white hover:opacity-90",
     ghost:

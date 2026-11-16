@@ -5,6 +5,8 @@ import {
   ChevronRight,
   CalendarDays,
   Menu,
+  Moon,
+  Sun,
 } from "lucide-react";
 
 const pageNames = {
@@ -15,11 +17,12 @@ const pageNames = {
   "/administracion": "Administración",
 };
 
-function Header({ onMenuClick }) {
+function Header({ onMenuClick, onToggleTheme, darkMode }) {
   const location = useLocation();
 
   const currentPage =
     pageNames[location.pathname] || "Resumen";
+  const themeLabel = darkMode ? "Activar modo claro" : "Activar modo oscuro";
 
   const currentDate = new Intl.DateTimeFormat("es-PE", {
     day: "2-digit",
@@ -28,7 +31,7 @@ function Header({ onMenuClick }) {
   }).format(new Date());
 
   return (
-    <header className="flex min-h-[65px] items-center justify-between gap-2 border-b border-border bg-white px-3 sm:px-6">
+    <header className="flex min-h-[65px] items-center justify-between gap-2 border-b border-border bg-surface px-3 sm:px-6">
       {/* UBICACIÓN ACTUAL */}
       <div className="flex min-w-0 items-center gap-2 text-sm">
         {/* Botón de menú móvil */}
@@ -59,7 +62,7 @@ function Header({ onMenuClick }) {
       {/* INFORMACIÓN SUPERIOR */}
       <div className="flex shrink-0 items-center gap-2 sm:gap-4">
         {/* Estado de caja */}
-        <span className="hidden items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-success sm:flex">
+        <span className="hidden items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-success sm:flex dark:border-emerald-800 dark:bg-emerald-950">
           <span className="h-1.5 w-1.5 rounded-full bg-success" />
           Caja abierta
         </span>
@@ -69,6 +72,18 @@ function Header({ onMenuClick }) {
           <CalendarDays size={15} />
           {currentDate}
         </div>
+
+        {onToggleTheme && (
+          <button
+            type="button"
+            title={themeLabel}
+            aria-label={themeLabel}
+            onClick={onToggleTheme}
+            className="rounded-lg p-2 text-text-secondary hover:bg-background hover:text-text-primary focus-visible:outline-2 focus-visible:outline-brand-500"
+          >
+            {darkMode ? <Moon size={19} aria-hidden="true" /> : <Sun size={19} aria-hidden="true" />}
+          </button>
+        )}
 
         {/* Notificaciones */}
         <button

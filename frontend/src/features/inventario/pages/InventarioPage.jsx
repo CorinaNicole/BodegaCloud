@@ -54,17 +54,17 @@ function Tarjeta({ titulo, valor, detalle, icono: Icono, aviso = false }) {
 
   return (
 
-    <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="min-w-0 rounded-xl border border-slate-200 dark:border-border bg-surface p-4 shadow-sm">
 
-      <div className="flex items-start justify-between gap-2 text-xs text-slate-400">
+      <div className="flex items-start justify-between gap-2 text-xs text-slate-400 dark:text-text-secondary">
 
         <span>{titulo}</span><Icono size={16} className="shrink-0" />
 
       </div>
 
-      <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-800">{valor}</p>
+      <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-800 dark:text-text-primary">{valor}</p>
 
-      <p className={`mt-1 text-[11px] ${aviso ? "text-amber-600" : "text-slate-400"}`}>{detalle}</p>
+      <p className={`mt-1 text-[11px] ${aviso ? "text-amber-600 dark:text-amber-300" : "text-slate-400 dark:text-text-secondary"}`}>{detalle}</p>
 
     </div>
 
@@ -82,16 +82,16 @@ function FiltroDesplegable({ etiqueta, icono: Icono, opciones, valor, onChange, 
         aria-haspopup="listbox"
         aria-expanded={abierto}
         onClick={onToggle}
-        className={`flex h-full min-h-[38px] w-full items-center gap-2 rounded-lg border bg-white px-3 py-2.5 text-left text-xs transition-colors ${
-          abierto ? "border-indigo-400 text-indigo-600" : "border-slate-200 text-slate-600 hover:border-indigo-300"
+        className={`flex h-full min-h-[38px] w-full items-center gap-2 rounded-lg border bg-surface px-3 py-2.5 text-left text-xs transition-colors ${
+          abierto ? "border-indigo-400 text-indigo-600 dark:text-indigo-300" : "border-slate-200 dark:border-border text-slate-600 dark:text-text-secondary hover:border-indigo-300 dark:hover:border-indigo-600"
         }`}
       >
-        <Icono size={15} className="shrink-0 text-slate-500" />
+        <Icono size={15} className="shrink-0 text-slate-500 dark:text-text-secondary" />
         <span className="min-w-0 flex-1 truncate">{etiqueta}</span>
-        <ChevronDown size={14} className={`shrink-0 text-slate-400 transition-transform ${abierto ? "rotate-180" : ""}`} />
+        <ChevronDown size={14} className={`shrink-0 text-slate-400 dark:text-text-secondary transition-transform ${abierto ? "rotate-180" : ""}`} />
       </button>
       {abierto && (
-        <div role="listbox" aria-label={etiqueta} className="absolute left-0 top-full z-40 mt-1 max-h-64 min-w-full overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+        <div role="listbox" aria-label={etiqueta} className="absolute left-0 top-full z-40 mt-1 max-h-64 min-w-full overflow-y-auto rounded-lg border border-slate-200 dark:border-border bg-surface p-1 shadow-lg">
           {opciones.map((opcion) => (
             <button
               key={opcion.valor}
@@ -100,7 +100,7 @@ function FiltroDesplegable({ etiqueta, icono: Icono, opciones, valor, onChange, 
               aria-selected={valor === opcion.valor}
               onClick={() => onChange(opcion.valor)}
               className={`flex w-full items-center justify-between gap-3 whitespace-nowrap rounded-md px-3 py-2 text-left text-xs transition-colors ${
-                valor === opcion.valor ? "bg-indigo-50 font-medium text-indigo-600" : "text-slate-600 hover:bg-slate-50"
+                valor === opcion.valor ? "bg-indigo-50 dark:bg-indigo-950 font-medium text-indigo-600 dark:text-indigo-300" : "text-slate-600 dark:text-text-secondary hover:bg-slate-50 dark:hover:bg-background"
               }`}
             >
               <span>{opcion.texto}</span>
@@ -273,21 +273,21 @@ export default function InventarioPage() {
 
   return (
 
-    <div className="space-y-4 pb-6 text-slate-700">
+    <div className="space-y-4 pb-6 text-slate-700 dark:text-text-primary">
 
       <div className="flex flex-wrap items-center justify-between gap-3">
 
         <div>
 
-          <h1 className="text-2xl font-semibold text-slate-800">Inventario</h1>
+          <h1 className="text-2xl font-semibold text-slate-800 dark:text-text-primary">Inventario</h1>
 
-          <p className="mt-1 text-xs text-slate-400">Productos, precios y existencias siempre bajo control.</p>
+          <p className="mt-1 text-xs text-slate-400 dark:text-text-secondary">Productos, precios y existencias siempre bajo control.</p>
 
         </div>
 
         <div className="flex flex-wrap gap-2">
 
-          <button type="button" onClick={() => setMensaje("La importación masiva estará disponible al conectar el backend.")} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><Upload size={15} /> Importar</button>
+          <button type="button" onClick={() => setMensaje("La importación masiva estará disponible al conectar el backend.")} className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-border bg-surface px-3 py-2.5 text-xs text-slate-600 dark:text-text-secondary hover:bg-slate-50 dark:hover:bg-background"><Upload size={15} /> Importar</button>
 
           <button type="button" onClick={abrirNuevo} className="flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2.5 text-xs font-medium text-white hover:bg-indigo-700"><Plus size={16} /> Nuevo producto</button>
 
@@ -297,7 +297,7 @@ export default function InventarioPage() {
 
 
 
-      {mensaje && <div role="status" className="flex items-center justify-between gap-3 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-xs text-indigo-700"><span>{mensaje}</span><button type="button" onClick={() => setMensaje("")} aria-label="Cerrar aviso"><X size={15}/></button></div>}
+      {mensaje && <div role="status" className="flex items-center justify-between gap-3 rounded-lg border border-indigo-100 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950 px-3 py-2 text-xs text-indigo-700 dark:text-indigo-200"><span>{mensaje}</span><button type="button" onClick={() => setMensaje("")} aria-label="Cerrar aviso"><X size={15}/></button></div>}
 
 
 
@@ -317,13 +317,13 @@ export default function InventarioPage() {
 
       <div className="flex flex-wrap gap-2">
 
-        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 focus-within:border-indigo-400">
+        <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-lg border border-slate-200 dark:border-border bg-surface px-3 py-2.5 focus-within:border-indigo-400">
 
-          <Search size={16} className="text-slate-400"/>
+          <Search size={16} className="text-slate-400 dark:text-text-secondary"/>
 
-          <input value={busqueda} onChange={(e) => cambiarFiltros(() => setBusqueda(e.target.value))} placeholder="Buscar por producto, SKU o código de barras" className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-slate-400" />
+          <input value={busqueda} onChange={(e) => cambiarFiltros(() => setBusqueda(e.target.value))} placeholder="Buscar por producto, SKU o código de barras" className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-slate-400 dark:placeholder:text-text-secondary" />
 
-          {busqueda ? <button type="button" onClick={() => cambiarFiltros(() => setBusqueda(""))} aria-label="Limpiar búsqueda"><X size={14}/></button> : <ScanBarcode size={17} className="text-slate-400"/>}
+          {busqueda ? <button type="button" onClick={() => cambiarFiltros(() => setBusqueda(""))} aria-label="Limpiar búsqueda"><X size={14}/></button> : <ScanBarcode size={17} className="text-slate-400 dark:text-text-secondary"/>}
 
         </div>
 
@@ -358,13 +358,13 @@ export default function InventarioPage() {
               setFiltroAbierto(null);
             }}
           />
-        <button type="button" onClick={exportar} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-600 hover:bg-slate-50"><Download size={15}/> Exportar</button>
+        <button type="button" onClick={exportar} className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-border bg-surface px-3 py-2.5 text-xs text-slate-600 dark:text-text-secondary hover:bg-slate-50 dark:hover:bg-background"><Download size={15}/> Exportar</button>
 
       </div>
 
 
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-xl border border-slate-200 dark:border-border bg-surface shadow-sm">
 
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-4">
 
@@ -372,13 +372,13 @@ export default function InventarioPage() {
 
             {[{id:"Todos", texto:`Todos los productos (${productos.length})`},{id:"Stock bajo",texto:`Stock bajo (${bajos})`},{id:"Agotado",texto:`Agotados (${agotados})`}].map((tab) => (
 
-              <button type="button" key={tab.id} onClick={() => cambiarFiltros(() => setPestana(tab.id))} className={`pb-1 transition ${pestana === tab.id ? "font-semibold text-indigo-600" : "text-slate-400 hover:text-indigo-500"}`}>{tab.texto}</button>
+              <button type="button" key={tab.id} onClick={() => cambiarFiltros(() => setPestana(tab.id))} className={`pb-1 transition ${pestana === tab.id ? "font-semibold text-indigo-600 dark:text-indigo-300" : "text-slate-400 dark:text-text-secondary hover:text-indigo-500 dark:hover:text-indigo-300"}`}>{tab.texto}</button>
 
             ))}
 
           </div>
 
-          <span className="text-[10px] text-slate-400">Datos de demostración</span>
+          <span className="text-[10px] text-slate-400 dark:text-text-secondary">Datos de demostración</span>
 
         </div>
 
@@ -386,7 +386,7 @@ export default function InventarioPage() {
 
           <table className="w-full min-w-[790px] text-left text-xs">
 
-            <thead className="bg-slate-50 text-[11px] text-slate-400"><tr>
+            <thead className="bg-slate-50 dark:bg-background text-[11px] text-slate-400 dark:text-text-secondary"><tr>
 
               <th className="px-4 py-3 font-medium">Producto</th><th className="px-4 py-3 font-medium">Código de barras</th><th className="px-4 py-3 font-medium">Categoría</th><th className="px-4 py-3 font-medium">Precio venta</th><th className="px-4 py-3 font-medium">Existencias</th><th className="px-4 py-3 font-medium">Estado</th><th className="px-4 py-3 font-medium"></th>
 
@@ -398,19 +398,19 @@ export default function InventarioPage() {
 
                 const e = estadoDe(p);
 
-                return <tr key={p.id} className="border-t border-slate-100 hover:bg-slate-50/50">
+                return <tr key={p.id} className="border-t border-slate-100 dark:border-border hover:bg-slate-50/50 dark:hover:bg-background/50">
 
-                  <td className="px-4 py-3 font-medium text-slate-700">{p.nombre} · {p.detalle}</td>
+                  <td className="px-4 py-3 font-medium text-slate-700 dark:text-text-primary">{p.nombre} · {p.detalle}</td>
 
-                  <td className="px-4 py-3 text-slate-500">{p.codigo}</td><td className="px-4 py-3 text-slate-500">{p.categoria}</td>
+                  <td className="px-4 py-3 text-slate-500 dark:text-text-secondary">{p.codigo}</td><td className="px-4 py-3 text-slate-500 dark:text-text-secondary">{p.categoria}</td>
 
-                  <td className="px-4 py-3 text-slate-600">{MONEDA(p.precio)}</td><td className="px-4 py-3 text-slate-600">{p.stock} un.</td>
+                  <td className="px-4 py-3 text-slate-600 dark:text-text-secondary">{MONEDA(p.precio)}</td><td className="px-4 py-3 text-slate-600 dark:text-text-secondary">{p.stock} un.</td>
 
-                  <td className="px-4 py-3"><span className={`rounded-md px-2 py-1 text-[10px] ${e === "Disponible" ? "bg-emerald-50 text-emerald-600" : e === "Stock bajo" ? "bg-amber-50 text-amber-600" : "bg-rose-50 text-rose-500"}`}>{e}</span></td>
+                  <td className="px-4 py-3"><span className={`rounded-md px-2 py-1 text-[10px] ${e === "Disponible" ? "bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-300" : e === "Stock bajo" ? "bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-300" : "bg-rose-50 dark:bg-rose-950 text-rose-500 dark:text-rose-300"}`}>{e}</span></td>
 
-                  <td className="relative px-4 py-3 text-right"><button type="button" aria-label={`Opciones de ${p.nombre}`} onClick={() => setMenuId(menuId === p.id ? null : p.id)} className="rounded p-1 text-slate-400 hover:bg-slate-100"><MoreHorizontal size={17}/></button>
+                  <td className="relative px-4 py-3 text-right"><button type="button" aria-label={`Opciones de ${p.nombre}`} onClick={() => setMenuId(menuId === p.id ? null : p.id)} className="rounded p-1 text-slate-400 dark:text-text-secondary hover:bg-slate-100 dark:hover:bg-slate-800"><MoreHorizontal size={17}/></button>
 
-                    {menuId === p.id && <div className="absolute right-3 top-9 z-20 w-36 rounded-lg border border-slate-200 bg-white p-1 text-left shadow-lg"><button type="button" onClick={() => abrirEditar(p)} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs hover:bg-slate-50"><Pencil size={13}/> Editar</button><button type="button" onClick={() => eliminar(p)} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-rose-600 hover:bg-rose-50"><Trash2 size={13}/> Eliminar</button></div>}
+                    {menuId === p.id && <div className="absolute right-3 top-9 z-20 w-36 rounded-lg border border-slate-200 dark:border-border bg-surface p-1 text-left shadow-lg"><button type="button" onClick={() => abrirEditar(p)} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs hover:bg-slate-50 dark:hover:bg-background"><Pencil size={13}/> Editar</button><button type="button" onClick={() => eliminar(p)} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-rose-600 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950"><Trash2 size={13}/> Eliminar</button></div>}
 
                   </td>
 
@@ -418,7 +418,7 @@ export default function InventarioPage() {
 
               })}
 
-              {!visibles.length && <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-400">No hay productos con los filtros seleccionados.</td></tr>}
+              {!visibles.length && <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-400 dark:text-text-secondary">No hay productos con los filtros seleccionados.</td></tr>}
 
             </tbody>
 
@@ -426,17 +426,17 @@ export default function InventarioPage() {
 
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-border px-4 py-3">
 
-          <span className="text-[11px] text-slate-400">Mostrando {filtrados.length ? (paginaActual - 1) * porPagina + 1 : 0}–{Math.min(paginaActual * porPagina, filtrados.length)} de {filtrados.length} productos</span>
+          <span className="text-[11px] text-slate-400 dark:text-text-secondary">Mostrando {filtrados.length ? (paginaActual - 1) * porPagina + 1 : 0}–{Math.min(paginaActual * porPagina, filtrados.length)} de {filtrados.length} productos</span>
 
           <div className="flex items-center gap-1.5 text-xs">
 
-            <button type="button" disabled={paginaActual === 1} onClick={() => setPagina((p) => p - 1)} className="rounded-md border border-slate-200 px-3 py-2 disabled:opacity-40">Anterior</button>
+            <button type="button" disabled={paginaActual === 1} onClick={() => setPagina((p) => p - 1)} className="rounded-md border border-slate-200 dark:border-border px-3 py-2 disabled:opacity-40">Anterior</button>
 
-            <span className="rounded-md bg-indigo-50 px-3 py-2 font-medium text-indigo-600">{paginaActual}</span>
+            <span className="rounded-md bg-indigo-50 dark:bg-indigo-950 px-3 py-2 font-medium text-indigo-600 dark:text-indigo-300">{paginaActual}</span>
 
-            <button type="button" disabled={paginaActual === paginas} onClick={() => setPagina((p) => p + 1)} className="rounded-md border border-slate-200 px-3 py-2 disabled:opacity-40">Siguiente</button>
+            <button type="button" disabled={paginaActual === paginas} onClick={() => setPagina((p) => p + 1)} className="rounded-md border border-slate-200 dark:border-border px-3 py-2 disabled:opacity-40">Siguiente</button>
 
           </div>
 
@@ -446,7 +446,7 @@ export default function InventarioPage() {
 
 
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 px-4 py-3 text-[11px] text-amber-700">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-amber-50 dark:bg-amber-950 px-4 py-3 text-[11px] text-amber-700 dark:text-amber-300">
 
         <span className="flex items-center gap-2"><Info size={15}/> El stock bajo se calcula según el mínimo de cada producto. Revisa los {reposicion} productos que necesitan reposición.</span>
 
@@ -454,31 +454,31 @@ export default function InventarioPage() {
 
       </div>
 
-      <p className="text-[10px] text-slate-400">*El valor mostrado utiliza el precio de venta de los productos, porque todavía no se ha integrado el costo de compra.</p>
+      <p className="text-[10px] text-slate-400 dark:text-text-secondary">*El valor mostrado utiliza el precio de venta de los productos, porque todavía no se ha integrado el costo de compra.</p>
 
 
 
-      {modal && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(false); }}>
+      {modal && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 dark:bg-black/60 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(false); }}>
 
-        <div role="dialog" aria-modal="true" aria-label={editando ? "Editar producto" : "Nuevo producto"} className="w-full max-w-lg rounded-xl bg-white p-5 shadow-xl">
+        <div role="dialog" aria-modal="true" aria-label={editando ? "Editar producto" : "Nuevo producto"} className="w-full max-w-lg rounded-xl bg-surface p-5 shadow-xl">
 
-          <div className="flex items-center justify-between"><h2 className="text-lg font-semibold text-slate-800">{editando ? "Editar producto" : "Nuevo producto"}</h2><button type="button" onClick={() => setModal(false)} aria-label="Cerrar"><X size={18}/></button></div>
+          <div className="flex items-center justify-between"><h2 className="text-lg font-semibold text-slate-800 dark:text-text-primary">{editando ? "Editar producto" : "Nuevo producto"}</h2><button type="button" onClick={() => setModal(false)} aria-label="Cerrar"><X size={18}/></button></div>
 
-          <p className="mt-1 text-xs text-slate-400">Los cambios son de demostración y no se guardan en la base de datos.</p>
+          <p className="mt-1 text-xs text-slate-400 dark:text-text-secondary">Los cambios son de demostración y no se guardan en la base de datos.</p>
 
           <form onSubmit={guardar} className="mt-5 grid grid-cols-2 gap-3">
 
             {[{campo:"nombre",etiqueta:"Nombre del producto",tipo:"text",span:true},{campo:"detalle",etiqueta:"Presentación (ej. 1 kg)",tipo:"text"},{campo:"codigo",etiqueta:"Código de barras",tipo:"text"},{campo:"categoria",etiqueta:"Categoría",tipo:"text"},{campo:"precio",etiqueta:"Precio de venta (S/)",tipo:"number"},{campo:"stock",etiqueta:"Existencias",tipo:"number"},{campo:"minimo",etiqueta:"Stock mínimo",tipo:"number"}].map((campo) => (
 
-              <label key={campo.campo} className={`text-xs text-slate-600 ${campo.span ? "col-span-2" : ""}`}>{campo.etiqueta}
+              <label key={campo.campo} className={`text-xs text-slate-600 dark:text-text-secondary ${campo.span ? "col-span-2" : ""}`}>{campo.etiqueta}
 
-                <input required={campo.campo !== "detalle"} type={campo.tipo} min={campo.tipo === "number" ? "0" : undefined} step={campo.campo === "precio" ? "0.01" : campo.tipo === "number" ? "1" : undefined} value={formulario[campo.campo]} onChange={(e) => setFormulario((f) => ({...f, [campo.campo]: e.target.value}))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-indigo-400" />
+                <input required={campo.campo !== "detalle"} type={campo.tipo} min={campo.tipo === "number" ? "0" : undefined} step={campo.campo === "precio" ? "0.01" : campo.tipo === "number" ? "1" : undefined} value={formulario[campo.campo]} onChange={(e) => setFormulario((f) => ({...f, [campo.campo]: e.target.value}))} className="mt-1 w-full rounded-lg border border-slate-200 dark:border-border px-3 py-2.5 text-sm outline-none focus:border-indigo-400" />
 
               </label>
 
             ))}
 
-            <div className="col-span-2 mt-2 flex justify-end gap-2"><button type="button" onClick={() => setModal(false)} className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs">Cancelar</button><button type="submit" className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-medium text-white"><Check size={15}/> Guardar producto</button></div>
+            <div className="col-span-2 mt-2 flex justify-end gap-2"><button type="button" onClick={() => setModal(false)} className="rounded-lg border border-slate-200 dark:border-border px-4 py-2.5 text-xs">Cancelar</button><button type="submit" className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-medium text-white"><Check size={15}/> Guardar producto</button></div>
 
           </form>
 
