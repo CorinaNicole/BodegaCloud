@@ -1,0 +1,29 @@
+meta {
+  name: Registrar ingreso de caja
+  type: http
+  seq: 52
+}
+
+post {
+  url: http://127.0.0.1:3001/api/caja/movimientos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "tipo_movimiento": "INGRESO",
+    "monto": 50.00,
+    "motivo": "Ingreso adicional de efectivo para cambio"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

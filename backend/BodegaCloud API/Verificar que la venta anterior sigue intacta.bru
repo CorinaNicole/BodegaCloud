@@ -1,0 +1,16 @@
+meta {
+  name: Verificar que la venta anterior sigue intacta
+  type: http
+  seq: 56
+}
+
+get {
+  url: http://127.0.0.1:3001/api/ventas/3
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  forwardAuthorizationHeader: false
+}

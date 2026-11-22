@@ -1,0 +1,39 @@
+meta {
+  name: Probar Compras
+  type: http
+  seq: 34
+}
+
+post {
+  url: http://127.0.0.1:3001/api/compras
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  
+  {
+    "proveedor_id": 2,
+    "tipo_comprobante": "BOLETA",
+    "numero_comprobante": "PRUEBA-COMPRA-001",
+    "observaciones": "Primera compra de prueba",
+    "detalles": [
+      {
+        "presentacion_id": 1,
+        "cantidad": 10,
+        "costo_unitario": 2.50
+      }
+    ]
+  }
+  
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

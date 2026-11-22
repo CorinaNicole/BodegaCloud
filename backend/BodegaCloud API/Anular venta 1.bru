@@ -1,0 +1,21 @@
+meta {
+  name: Anular venta
+  type: http
+  seq: 45
+}
+
+patch {
+  url: http://127.0.0.1:3001/api/ventas/1/anular
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

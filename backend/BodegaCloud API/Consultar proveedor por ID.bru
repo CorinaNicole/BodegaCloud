@@ -1,0 +1,36 @@
+meta {
+  name: Consultar proveedor por ID
+  type: http
+  seq: 31
+}
+
+get {
+  url: http://127.0.0.1:3001/api/proveedores/1
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "success": true,
+    "data": {
+      "id": "1",
+      "nombre": "Distribuidora de Prueba BodegaCloud",
+      "ruc": null,
+      "telefono": "999888777",
+      "email": "proveedor@example.com",
+      "direccion": "Trujillo, La Libertad",
+      "activo": true
+    }
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

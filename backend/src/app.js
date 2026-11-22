@@ -3,6 +3,12 @@ import express from "express";
 import categoriasRoutes from "./routes/categorias.routes.js";
 import productosRoutes from "./routes/productos.routes.js";
 import authRoutes from "./routes/auth.routes.js";
+import presentacionesRoutes from "./routes/presentaciones.routes.js";
+import inventarioRoutes from "./routes/inventario.routes.js";
+import proveedoresRoutes from "./routes/proveedores.routes.js";
+import comprasRoutes from "./routes/compras.routes.js";
+import ventasRoutes from "./routes/ventas.routes.js";
+import cajaRoutes from "./routes/caja.routes.js";
 
 const app = express();
 
@@ -25,5 +31,23 @@ app.use("/api/categorias", categoriasRoutes);
 
 // Rutas de productos
 app.use("/api/productos", productosRoutes);
+
+// Rutas de presentaciones
+app.use("/api/presentaciones", presentacionesRoutes);
+
+// Rutas de inventario
+app.use("/api/inventario", inventarioRoutes);
+
+// Rutas de proveedores
+app.use("/api/proveedores", proveedoresRoutes);
+
+// Rutas de compras
+app.use("/api/compras", comprasRoutes);
+
+// Rutas de ventas
+app.use("/api/ventas", ventasRoutes);
+
+// Rutas de caja
+app.use("/api/caja", cajaRoutes);
 
 export default app;

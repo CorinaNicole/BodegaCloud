@@ -1,0 +1,21 @@
+meta {
+  name: Consultar caja actual
+  type: http
+  seq: 51
+}
+
+get {
+  url: http://127.0.0.1:3001/api/caja/actual
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

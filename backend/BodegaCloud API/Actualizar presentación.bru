@@ -1,0 +1,31 @@
+meta {
+  name: Actualizar presentación
+  type: http
+  seq: 14
+}
+
+put {
+  url: http://127.0.0.1:3001/api/presentaciones/1
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "producto_id": 5,
+    "nombre": "Botella 500 ml",
+    "codigo_barras": "TEST-INKA-500-001",
+    "factor_conversion": 1,
+    "precio_venta": 4.00
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

@@ -1,0 +1,16 @@
+meta {
+  name: Comprobar que la caja ya no está activa
+  type: http
+  seq: 60
+}
+
+get {
+  url: http://127.0.0.1:3001/api/caja/actual
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  forwardAuthorizationHeader: false
+}

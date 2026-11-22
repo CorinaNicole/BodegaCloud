@@ -1,0 +1,31 @@
+meta {
+  name: Crear presentación
+  type: http
+  seq: 13
+}
+
+post {
+  url: http://127.0.0.1:3001/api/presentaciones
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "producto_id": 5,
+    "nombre": "Presentación temporal de prueba",
+    "codigo_barras": "TEST-DESACT-001",
+    "factor_conversion": 1,
+    "precio_venta": 1.00
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

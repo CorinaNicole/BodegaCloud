@@ -1,0 +1,42 @@
+meta {
+  name: Registrar Venta
+  type: http
+  seq: 39
+}
+
+post {
+  url: http://127.0.0.1:3001/api/ventas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  
+  {
+    "detalles": [
+      {
+        "presentacion_id": 1,
+        "cantidad": 30
+      }
+    ],
+    "pagos": [
+      {
+        "metodo_pago": "EFECTIVO",
+        "monto": 120.00
+      }
+    ],
+    "descuento": 0,
+    "observaciones": "Prueba de validación de stock insuficiente"
+  }
+  
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

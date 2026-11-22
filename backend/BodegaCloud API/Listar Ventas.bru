@@ -1,0 +1,48 @@
+meta {
+  name: Listar Ventas
+  type: http
+  seq: 40
+}
+
+get {
+  url: http://127.0.0.1:3001/api/ventas
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "success": true,
+    "total": 2,
+    "data": [
+      {
+        "id": "2",
+        "usuario_id": "1",
+        "usuario": "Laura Marcelo",
+        "subtotal": "4.00",
+        "descuento": "0.00",
+        "total": "4.00",
+        "estado": "REGISTRADA"
+      },
+      {
+        "id": "1",
+        "usuario_id": "1",
+        "usuario": "Laura Marcelo",
+        "subtotal": "4.00",
+        "descuento": "0.00",
+        "total": "4.00",
+        "estado": "REGISTRADA"
+      }
+    ]
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

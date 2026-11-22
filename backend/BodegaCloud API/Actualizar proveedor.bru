@@ -1,0 +1,31 @@
+meta {
+  name: Actualizar proveedor
+  type: http
+  seq: 32
+}
+
+put {
+  url: http://127.0.0.1:3001/api/proveedores/1
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "nombre": "Distribuidora BodegaCloud Actualizada",
+    "ruc": null,
+    "telefono": "987654321",
+    "email": "contacto@example.com",
+    "direccion": "Trujillo, La Libertad, Perú"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
