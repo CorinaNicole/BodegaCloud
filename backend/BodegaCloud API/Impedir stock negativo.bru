@@ -1,0 +1,31 @@
+meta {
+  name: Impedir stock negativo
+  type: http
+  seq: 22
+}
+
+post {
+  url: http://127.0.0.1:3001/api/inventario/movimientos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "producto_id": 5,
+    "tipo_movimiento": "SALIDA",
+    "motivo": "CORRECCION",
+    "cantidad": 25,
+    "observaciones": "Prueba de validación de stock insuficiente"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

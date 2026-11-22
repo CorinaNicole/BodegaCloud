@@ -1,0 +1,16 @@
+meta {
+  name: Registrar el retiro de caja
+  type: http
+  seq: 53
+}
+
+post {
+  url: http://127.0.0.1:3001/api/caja/movimientos
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  forwardAuthorizationHeader: false
+}

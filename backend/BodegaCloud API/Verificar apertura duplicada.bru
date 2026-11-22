@@ -1,0 +1,27 @@
+meta {
+  name: Verificar apertura duplicada
+  type: http
+  seq: 50
+}
+
+post {
+  url: http://127.0.0.1:3001/api/caja/abrir
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "monto_inicial": 100.00
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

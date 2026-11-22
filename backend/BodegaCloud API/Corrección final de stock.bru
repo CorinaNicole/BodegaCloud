@@ -1,0 +1,32 @@
+meta {
+  name: Corrección final de stock
+  type: http
+  seq: 28
+}
+
+post {
+  url: http://127.0.0.1:3001/api/inventario/movimientos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "producto_id": 5,
+    "tipo_movimiento": "AJUSTE",
+    "motivo": "CORRECCION",
+    "direccion": "RESTAR",
+    "cantidad": 2,
+    "observaciones": "Corrección de duplicidad durante pruebas de inventario"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

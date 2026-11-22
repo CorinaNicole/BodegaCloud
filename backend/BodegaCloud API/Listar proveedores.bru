@@ -1,0 +1,26 @@
+meta {
+  name: Listar proveedores
+  type: http
+  seq: 29
+}
+
+get {
+  url: http://127.0.0.1:3001/api/proveedores
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  
+  
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

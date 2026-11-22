@@ -1,0 +1,16 @@
+meta {
+  name: Verificar que no podamos anular una venta de una caja cerrada
+  type: http
+  seq: 59
+}
+
+patch {
+  url: http://127.0.0.1:3001/api/ventas/3/anular
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  forwardAuthorizationHeader: false
+}

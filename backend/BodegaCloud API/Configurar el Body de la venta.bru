@@ -1,0 +1,16 @@
+meta {
+  name: Configurar el Body de la venta
+  type: http
+  seq: 55
+}
+
+get {
+  url: http://127.0.0.1:3001/api/presentaciones
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  forwardAuthorizationHeader: false
+}

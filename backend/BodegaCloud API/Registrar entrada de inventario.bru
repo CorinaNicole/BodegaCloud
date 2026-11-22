@@ -1,0 +1,31 @@
+meta {
+  name: Registrar entrada de inventario
+  type: http
+  seq: 18
+}
+
+post {
+  url: http://127.0.0.1:3001/api/inventario/movimientos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "producto_id": 5,
+    "tipo_movimiento": "ENTRADA",
+    "motivo": "CORRECCION",
+    "cantidad": 24,
+    "observaciones": "Ingreso inicial de prueba de 24 botellas de Inca Kola"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Consultar stock antes de anular
+  type: http
+  seq: 44
+}
+
+get {
+  url: http://127.0.0.1:3001/api/inventario/stock
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

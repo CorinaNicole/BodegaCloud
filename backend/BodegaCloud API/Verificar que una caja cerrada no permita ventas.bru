@@ -1,0 +1,16 @@
+meta {
+  name: Verificar que una caja cerrada no permita ventas
+  type: http
+  seq: 58
+}
+
+post {
+  url: http://127.0.0.1:3001/api/ventas
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  forwardAuthorizationHeader: false
+}

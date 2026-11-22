@@ -1,0 +1,32 @@
+meta {
+  name: Registrar ajuste
+  type: http
+  seq: 25
+}
+
+post {
+  url: http://127.0.0.1:3001/api/inventario/movimientos
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "producto_id": 5,
+    "tipo_movimiento": "AJUSTE",
+    "motivo": "CONTEO_FISICO",
+    "direccion": "RESTAR",
+    "cantidad": 2,
+    "observaciones": "Ajuste de prueba por diferencia en conteo físico"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
