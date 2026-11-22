@@ -4,7 +4,7 @@ import { Outlet } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 
-function MainLayout() {
+function MainLayout({ darkMode, onToggleTheme }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const openMenu = () => setMenuOpen(true);
@@ -29,7 +29,11 @@ function MainLayout() {
 
       {/* Contenido principal */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header onMenuClick={openMenu} />
+        <Header
+          onMenuClick={openMenu}
+          onToggleTheme={onToggleTheme}
+          darkMode={darkMode}
+        />
 
         <main className="min-w-0 flex-1 p-4 sm:p-6">
           <Outlet />

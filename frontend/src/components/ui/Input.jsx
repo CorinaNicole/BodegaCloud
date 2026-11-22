@@ -36,7 +36,7 @@ function Input({
           onChange={onChange}
           disabled={disabled}
           className={`
-            w-full rounded-lg border bg-white
+            w-full rounded-lg border bg-surface
             py-2.5 text-sm text-text-primary
             placeholder:text-text-secondary
             outline-none transition-colors

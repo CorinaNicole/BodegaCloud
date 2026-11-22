@@ -12,7 +12,7 @@ function Card({
       className={`
         overflow-hidden rounded-xl
         border border-border
-        bg-white
+        bg-surface
         ${className}
       `}
     >

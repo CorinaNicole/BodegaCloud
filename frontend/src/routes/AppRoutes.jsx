@@ -36,14 +36,14 @@ function ModulePlaceholder({ title, description }) {
   );
 }
 
-function AppRoutes() {
+function AppRoutes({ darkMode, onToggleTheme }) {
   return (
     <Routes>
       {/* LOGIN SIN SIDEBAR NI HEADER */}
       <Route path="/login" element={<LoginPage />} />
 
       {/* SISTEMA PRINCIPAL */}
-      <Route element={<MainLayout />}>
+      <Route element={<MainLayout darkMode={darkMode} onToggleTheme={onToggleTheme} />}>
         {/* RUTA PRINCIPAL */}
         <Route
           path="/"
