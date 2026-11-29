@@ -318,7 +318,17 @@ export const listarCompras = async (req, res) => {
         c.total,
         c.estado,
         c.observaciones,
-        c.creado_en
+        c.creado_en,
+        (
+          SELECT COALESCE(SUM(dc.cantidad), 0)
+          FROM detalle_compras dc
+          WHERE dc.compra_id = c.id
+        ) AS total_items,
+        (
+          SELECT COUNT(dc.id)
+          FROM detalle_compras dc
+          WHERE dc.compra_id = c.id
+        ) AS cantidad_productos
       FROM compras c
       INNER JOIN proveedores p
         ON p.id = c.proveedor_id
@@ -414,5 +424,207 @@ export const obtenerCompraPorId = async (req, res) => {
       success: false,
       message: "Error interno al consultar la compra",
     });
+  }
+};
+
+/**
+ * PATCH /api/compras/:id/anular
+ * Anulación lógica y segura de una compra registrada.
+ * - Verifica que la compra esté en estado REGISTRADA.
+ * - Valida que cada producto cuente con existencias suficientes en stock_actual para revertir.
+ * - Descuenta el stock y registra una SALIDA por ANULACION_COMPRA en Kardex con trazabilidad total.
+ * - No elimina físicamente la compra ni sus registros de auditoría.
+ */
+export const anularCompra = async (req, res) => {
+  const { id } = req.params;
+
+  if (!/^[1-9]\d*$/.test(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "El ID de la compra no es válido",
+    });
+  }
+
+  let cliente;
+
+  try {
+    cliente = await pool.connect();
+    await cliente.query("BEGIN");
+
+    // 1. Obtener y bloquear la compra
+    const compraRes = await cliente.query(
+      `SELECT * FROM compras WHERE id = $1 FOR UPDATE`,
+      [id]
+    );
+
+    if (compraRes.rowCount === 0) {
+      await cliente.query("ROLLBACK");
+      return res.status(404).json({
+        success: false,
+        message: "Compra no encontrada",
+      });
+    }
+
+    const compra = compraRes.rows[0];
+
+    if (compra.estado === "ANULADA") {
+      await cliente.query("ROLLBACK");
+      return res.status(400).json({
+        success: false,
+        message: "La compra ya se encuentra anulada previamente",
+      });
+    }
+
+    // 2. Obtener los detalles de la compra con sus productos asociados
+    const detallesRes = await cliente.query(
+      `SELECT
+         dc.id,
+         dc.compra_id,
+         dc.presentacion_id,
+         dc.cantidad,
+         pr.producto_id,
+         pr.factor_conversion,
+         p.nombre AS producto_nombre,
+         p.stock_actual,
+         (dc.cantidad * pr.factor_conversion)::numeric(14,3) AS cantidad_base
+       FROM detalle_compras dc
+       JOIN presentaciones pr ON pr.id = dc.presentacion_id
+       JOIN productos p ON p.id = pr.producto_id
+       WHERE dc.compra_id = $1
+       ORDER BY pr.producto_id ASC`,
+      [id]
+    );
+
+    if (detallesRes.rowCount === 0) {
+      await cliente.query("ROLLBACK");
+      return res.status(400).json({
+        success: false,
+        message: "La compra no contiene líneas de detalle válidas para revertir",
+      });
+    }
+
+    // 3. Agrupar la cantidad base total por producto para validar stock disponible
+    const productosMap = new Map();
+    for (const item of detallesRes.rows) {
+      const pId = String(item.producto_id);
+      if (!productosMap.has(pId)) {
+        productosMap.set(pId, {
+          productoId: item.producto_id,
+          nombre: item.producto_nombre,
+          cantidadRevertir: 0,
+        });
+      }
+      productosMap.get(pId).cantidadRevertir += Number(item.cantidad_base);
+    }
+
+    // Bloquear productos en orden y verificar existencias suficientes
+    for (const [pId, pData] of productosMap.entries()) {
+      const prodLock = await cliente.query(
+        `SELECT id, nombre, stock_actual, activo 
+         FROM productos 
+         WHERE id = $1 
+         FOR UPDATE`,
+        [pId]
+      );
+
+      if (prodLock.rowCount === 0) {
+        await cliente.query("ROLLBACK");
+        return res.status(400).json({
+          success: false,
+          message: `El producto ID ${pId} asociado a la compra no existe en la base de datos`,
+        });
+      }
+
+      const prod = prodLock.rows[0];
+      const stockActual = Number(prod.stock_actual);
+
+      if (stockActual < pData.cantidadRevertir) {
+        await cliente.query("ROLLBACK");
+        return res.status(400).json({
+          success: false,
+          message: `No es posible anular la compra: el producto «${prod.nombre}» cuenta con stock de ${stockActual} UND, insuficiente para revertir las ${pData.cantidadRevertir} UND ingresadas debido a operaciones o ventas posteriores.`,
+        });
+      }
+
+      pData.stockActual = stockActual;
+    }
+
+    // 4. Aplicar la reversión de inventario y registrar en Kardex
+    for (const [pId, pData] of productosMap.entries()) {
+      const stockAnterior = pData.stockActual;
+      const stockNuevo = Number((stockAnterior - pData.cantidadRevertir).toFixed(3));
+
+      // Actualizar stock del producto
+      await cliente.query(
+        `UPDATE productos
+         SET stock_actual = $1
+         WHERE id = $2`,
+        [stockNuevo, pId]
+      );
+
+      // Registrar movimiento de auditoría en Kardex (motivo 'DEVOLUCION' compatible con ck_movimiento_motivo)
+      await cliente.query(
+        `INSERT INTO movimientos_inventario (
+           producto_id, usuario_id, tipo_movimiento,
+           motivo, cantidad, stock_anterior,
+           stock_nuevo, compra_id, observaciones
+         )
+         VALUES (
+           $1, $2, 'SALIDA',
+           'DEVOLUCION', $3, $4,
+           $5, $6, $7
+         )`,
+        [
+          pId,
+          req.usuario.id,
+          pData.cantidadRevertir,
+          stockAnterior,
+          stockNuevo,
+          id,
+          `Salida por anulación y devolución de compra #${id}`,
+        ]
+      );
+    }
+
+    // 5. Marcar compra como ANULADA sin eliminarla físicamente
+    const ahoraIso = new Date().toISOString();
+    const observacionAnulacion = `Anulada por usuario ID ${req.usuario.id} (${req.usuario.nombre || req.usuario.rol}) el ${ahoraIso}`;
+    
+    const compraActualizada = await cliente.query(
+      `UPDATE compras
+       SET estado = 'ANULADA',
+           observaciones = CASE 
+             WHEN observaciones IS NULL OR observaciones = '' THEN $1
+             ELSE observaciones || ' | ' || $1
+           END
+       WHERE id = $2
+       RETURNING *`,
+      [observacionAnulacion, id]
+    );
+
+    await cliente.query("COMMIT");
+
+    return res.status(200).json({
+      success: true,
+      message: `Compra #${id} anulada exitosamente y stock revertido en inventario/Kardex`,
+      data: compraActualizada.rows[0],
+    });
+  } catch (error) {
+    if (cliente) {
+      try {
+        await cliente.query("ROLLBACK");
+      } catch (rbErr) {
+        console.error("Error al revertir anulación de compra:", rbErr);
+      }
+    }
+
+    console.error("Error al anular compra:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Error interno al anular la compra",
+    });
+  } finally {
+    cliente?.release();
   }
 };

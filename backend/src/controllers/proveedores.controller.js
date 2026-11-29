@@ -49,9 +49,39 @@ const validarProveedor = (datos) => {
 export const listarProveedores = async (_req, res) => {
   try {
     const resultado = await pool.query(`
-      SELECT ${camposProveedor}
-      FROM proveedores
-      ORDER BY nombre ASC
+      SELECT
+        p.id,
+        p.nombre,
+        p.ruc,
+        p.telefono,
+        p.email,
+        p.direccion,
+        p.activo,
+        p.creado_en,
+        (
+          SELECT COUNT(c.id)
+          FROM compras c
+          WHERE c.proveedor_id = p.id AND c.estado != 'ANULADA'
+        ) AS total_compras,
+        (
+          SELECT COALESCE(SUM(c.total), 0)
+          FROM compras c
+          WHERE c.proveedor_id = p.id AND c.estado != 'ANULADA'
+        ) AS total_comprado,
+        (
+          SELECT MAX(c.fecha_compra)
+          FROM compras c
+          WHERE c.proveedor_id = p.id AND c.estado != 'ANULADA'
+        ) AS ultima_compra,
+        (
+          SELECT COUNT(DISTINCT pr.producto_id)
+          FROM detalle_compras dc
+          INNER JOIN compras c ON c.id = dc.compra_id
+          INNER JOIN presentaciones pr ON pr.id = dc.presentacion_id
+          WHERE c.proveedor_id = p.id AND c.estado != 'ANULADA'
+        ) AS productos_asociados
+      FROM proveedores p
+      ORDER BY p.nombre ASC
     `);
 
     return res.status(200).json({
@@ -81,7 +111,39 @@ export const obtenerProveedorPorId = async (req, res) => {
 
   try {
     const resultado = await pool.query(
-      `SELECT ${camposProveedor} FROM proveedores WHERE id = $1`,
+      `SELECT
+        p.id,
+        p.nombre,
+        p.ruc,
+        p.telefono,
+        p.email,
+        p.direccion,
+        p.activo,
+        p.creado_en,
+        (
+          SELECT COUNT(c.id)
+          FROM compras c
+          WHERE c.proveedor_id = p.id AND c.estado != 'ANULADA'
+        ) AS total_compras,
+        (
+          SELECT COALESCE(SUM(c.total), 0)
+          FROM compras c
+          WHERE c.proveedor_id = p.id AND c.estado != 'ANULADA'
+        ) AS total_comprado,
+        (
+          SELECT MAX(c.fecha_compra)
+          FROM compras c
+          WHERE c.proveedor_id = p.id AND c.estado != 'ANULADA'
+        ) AS ultima_compra,
+        (
+          SELECT COUNT(DISTINCT pr.producto_id)
+          FROM detalle_compras dc
+          INNER JOIN compras c ON c.id = dc.compra_id
+          INNER JOIN presentaciones pr ON pr.id = dc.presentacion_id
+          WHERE c.proveedor_id = p.id AND c.estado != 'ANULADA'
+        ) AS productos_asociados
+      FROM proveedores p
+      WHERE p.id = $1`,
       [id],
     );
 
@@ -263,6 +325,47 @@ export const desactivarProveedor = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Error interno al desactivar el proveedor",
+    });
+  }
+};
+
+// PATCH /api/proveedores/:id/activar
+export const activarProveedor = async (req, res) => {
+  const { id } = req.params;
+
+  if (!/^[1-9]\d*$/.test(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "ID de proveedor inválido",
+    });
+  }
+
+  try {
+    const resultado = await pool.query(
+      `UPDATE proveedores
+       SET activo = true
+       WHERE id = $1
+       RETURNING ${camposProveedor}`,
+      [id],
+    );
+
+    if (!resultado.rowCount) {
+      return res.status(404).json({
+        success: false,
+        message: "Proveedor no encontrado",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Proveedor activado correctamente",
+      data: resultado.rows[0],
+    });
+  } catch (error) {
+    console.error("Error al activar proveedor:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Error interno al activar el proveedor",
     });
   }
 };

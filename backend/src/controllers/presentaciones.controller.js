@@ -12,6 +12,7 @@ const validarDatos = (body) => {
     codigo_barras = null,
     factor_conversion,
     precio_venta,
+    imagen_url = null,
   } = body ?? {};
 
   const productoId = validarId(producto_id);
@@ -57,6 +58,13 @@ const validarDatos = (body) => {
     };
   }
 
+  if (
+    imagen_url != null &&
+    (typeof imagen_url !== "string" || imagen_url.length > 1000)
+  ) {
+    return { error: "La URL de la imagen no es válida" };
+  }
+
   return {
     data: {
       producto_id: productoId,
@@ -64,6 +72,7 @@ const validarDatos = (body) => {
       codigo_barras: codigo_barras?.trim() ?? null,
       factor_conversion: factor,
       precio_venta: precio,
+      imagen_url: imagen_url?.trim() || null,
     },
   };
 };
@@ -99,7 +108,8 @@ export const listarPresentaciones = async (_req, res) => {
         p.nombre AS producto,
         p.unidad_base,
         p.stock_actual,
-        p.activo AS producto_activo
+        p.activo AS producto_activo,
+        COALESCE(pr.imagen_url, p.imagen_url) AS imagen_url
       FROM presentaciones pr
       INNER JOIN productos p ON p.id = pr.producto_id
       ORDER BY p.nombre, pr.nombre
@@ -128,7 +138,8 @@ export const obtenerPresentacionPorId = async (req, res) => {
   try {
     const resultado = await pool.query(
       `SELECT pr.*, p.nombre AS producto,
-              p.unidad_base, p.stock_actual
+              p.unidad_base, p.stock_actual,
+              COALESCE(pr.imagen_url, p.imagen_url) AS imagen_url
        FROM presentaciones pr
        JOIN productos p ON p.id = pr.producto_id
        WHERE pr.id = $1`,
@@ -179,8 +190,8 @@ export const crearPresentacion = async (req, res) => {
     const resultado = await pool.query(
       `INSERT INTO presentaciones
        (producto_id, nombre, codigo_barras,
-        factor_conversion, precio_venta)
-       VALUES ($1, $2, $3, $4, $5)
+        factor_conversion, precio_venta, imagen_url)
+       VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING *`,
       [
         datos.producto_id,
@@ -188,6 +199,7 @@ export const crearPresentacion = async (req, res) => {
         datos.codigo_barras,
         datos.factor_conversion,
         datos.precio_venta,
+        datos.imagen_url,
       ],
     );
 
@@ -241,8 +253,9 @@ export const actualizarPresentacion = async (req, res) => {
            nombre = $2,
            codigo_barras = $3,
            factor_conversion = $4,
-           precio_venta = $5
-       WHERE id = $6
+           precio_venta = $5,
+           imagen_url = COALESCE($6, imagen_url)
+       WHERE id = $7
        RETURNING *`,
       [
         datos.producto_id,
@@ -250,6 +263,7 @@ export const actualizarPresentacion = async (req, res) => {
         datos.codigo_barras,
         datos.factor_conversion,
         datos.precio_venta,
+        datos.imagen_url,
         id,
       ],
     );

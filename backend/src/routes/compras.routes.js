@@ -4,6 +4,7 @@ import {
   registrarCompra,
   listarCompras,
   obtenerCompraPorId,
+  anularCompra,
 } from "../controllers/compras.controller.js";
 
 import {
@@ -28,5 +29,8 @@ router.get(
 
 // Registrar compras: solo Administrador
 router.post("/", autorizarRoles("ADMINISTRADOR"), registrarCompra);
+
+// Anular compra y revertir stock en Kardex de forma segura: solo Administrador
+router.patch("/:id/anular", autorizarRoles("ADMINISTRADOR"), anularCompra);
 
 export default router;

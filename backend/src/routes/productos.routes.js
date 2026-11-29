@@ -3,9 +3,12 @@ import { Router } from "express";
 import {
   listarProductos,
   crearProducto,
+  registrarProductoCompleto,
   actualizarProducto,
   obtenerProductoPorId,
   desactivarProducto,
+  eliminarProducto,
+  purgarProductosInactivos,
 } from "../controllers/productos.controller.js";
 
 import {
@@ -20,6 +23,13 @@ router.use(verificarToken);
 
 // Administrador y Cajero pueden consultar productos
 router.get("/", autorizarRoles("ADMINISTRADOR", "CAJERO"), listarProductos);
+
+// Registro atómico de producto base, presentación y stock inicial
+router.post(
+  "/completo",
+  autorizarRoles("ADMINISTRADOR"),
+  registrarProductoCompleto,
+);
 
 router.get(
   "/:id",
@@ -36,6 +46,18 @@ router.patch(
   "/:id/desactivar",
   autorizarRoles("ADMINISTRADOR"),
   desactivarProducto,
+);
+
+router.delete(
+  "/inactivos/purgar",
+  autorizarRoles("ADMINISTRADOR"),
+  purgarProductosInactivos,
+);
+
+router.delete(
+  "/:id",
+  autorizarRoles("ADMINISTRADOR"),
+  eliminarProducto,
 );
 
 export default router;

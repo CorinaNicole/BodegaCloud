@@ -16,17 +16,26 @@ const cantidadValida = (valor) =>
 export const consultarStock = async (_req, res) => {
   try {
     const resultado = await pool.query(`
-            SELECT
-            p.id,
-            p.nombre,
-            p.unidad_base,
-            p.stock_actual,
-            p.stock_minimo,
-            p.activo,
-            c.nombre AS categoria
-        FROM productos p
-        INNER JOIN categorias c ON c.id = p.categoria_id
-        ORDER BY p.nombre ASC
+      SELECT
+        p.id,
+        p.nombre,
+        p.unidad_base,
+        p.stock_actual,
+        p.stock_minimo,
+        p.activo,
+        p.imagen_url,
+        c.nombre AS categoria,
+        (
+          SELECT dc.costo_unitario
+          FROM detalle_compras dc
+          INNER JOIN presentaciones pr ON pr.id = dc.presentacion_id
+          WHERE pr.producto_id = p.id
+          ORDER BY dc.id DESC
+          LIMIT 1
+        ) AS costo_unitario
+      FROM productos p
+      INNER JOIN categorias c ON c.id = p.categoria_id
+      ORDER BY p.nombre ASC
     `);
 
     return res.status(200).json({

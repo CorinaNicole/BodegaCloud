@@ -6,6 +6,7 @@ import {
   crearProveedor,
   actualizarProveedor,
   desactivarProveedor,
+  activarProveedor,
 } from "../controllers/proveedores.controller.js";
 
 import {
@@ -36,6 +37,12 @@ router.patch(
   "/:id/desactivar",
   autorizarRoles("ADMINISTRADOR"),
   desactivarProveedor,
+);
+
+router.patch(
+  "/:id/activar",
+  autorizarRoles("ADMINISTRADOR"),
+  activarProveedor,
 );
 
 export default router;

@@ -1,6 +1,5 @@
-
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   Mail,
   LockKeyhole,
@@ -10,30 +9,56 @@ import {
   Box,
   ShoppingCart,
   ChartNoAxesColumnIncreasing,
+  CircleAlert,
 } from "lucide-react";
 
-
+import { useAuth } from "../../../hooks/useAuth";
 import logo from "../../../assets/images/BodegaCloud_ Gestión y Punto de Venta.png";
 import fondo from "../../../assets/images/fondobodega.jpg";
 
 function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login, isAuthenticated, user, loading: authLoading } = useAuth();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (event) => {
+  const defaultDestination = user?.rol === "CAJERO" ? "/punto-de-venta" : "/resumen";
+  const from = location.state?.from?.pathname || defaultDestination;
+
+  useEffect(() => {
+    if (isAuthenticated && !authLoading) {
+      navigate(from, { replace: true });
+    }
+  }, [isAuthenticated, authLoading, navigate, from]);
+
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    // La autenticación real se implementará después.
-    navigate("/resumen", { replace: true });
+    setError("");
+    setCargando(true);
+
+    try {
+      const data = await login(email, password, remember);
+      const destino =
+        location.state?.from?.pathname ||
+        (data.usuario?.rol === "CAJERO" ? "/punto-de-venta" : "/resumen");
+      navigate(destino, { replace: true });
+    } catch (err) {
+      setError(err.message || "Credenciales incorrectas o error en el servidor");
+    } finally {
+      setCargando(false);
+    }
   };
 
   return (
     <div className="flex min-h-screen bg-surface">
       {/* COLUMNA IZQUIERDA */}
       <section className="login-panel relative isolate flex min-h-screen w-full flex-col bg-gradient-to-b from-violet-50 via-white to-white px-6 py-8 dark:from-[#211934] dark:via-surface dark:to-surface md:w-[46%] md:px-10 lg:px-12">
-
         {/* LOGOTIPO */}
         <div className="flex justify-center pt-5">
           <img
@@ -53,9 +78,22 @@ function LoginPage() {
               Bienvenido de nuevo
             </h1>
 
+            {error && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300"
+              >
+                <CircleAlert size={16} className="shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
             {/* CORREO */}
             <div>
-              <label htmlFor="login-email" className="mb-2 block text-sm font-medium text-text-primary">
+              <label
+                htmlFor="login-email"
+                className="mb-2 block text-sm font-medium text-text-primary"
+              >
                 Correo electrónico
               </label>
               <div className="relative">
@@ -79,7 +117,10 @@ function LoginPage() {
 
             {/* CONTRASEÑA */}
             <div>
-              <label htmlFor="login-password" className="mb-2 block text-sm font-medium text-text-primary">
+              <label
+                htmlFor="login-password"
+                className="mb-2 block text-sm font-medium text-text-primary"
+              >
                 Contraseña
               </label>
               <div className="relative">
@@ -101,7 +142,9 @@ function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-label={
+                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                  }
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-text-secondary"
                 >
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -121,7 +164,10 @@ function LoginPage() {
                 Recordar mi sesión
               </label>
 
-              <a href="#recuperar" className="font-medium text-violet-700 dark:text-violet-300 hover:underline">
+              <a
+                href="#recuperar"
+                className="font-medium text-violet-700 dark:text-violet-300 hover:underline"
+              >
                 ¿Olvidaste tu contraseña?
               </a>
             </div>
@@ -129,10 +175,20 @@ function LoginPage() {
             {/* INICIAR SESIÓN */}
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-4 text-sm font-semibold text-white shadow-md transition hover:bg-violet-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"
+              disabled={cargando}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-4 text-sm font-semibold text-white shadow-md transition hover:bg-violet-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <LogIn size={17} />
-              Iniciar sesión
+              {cargando ? (
+                <>
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  <span>Iniciando sesión...</span>
+                </>
+              ) : (
+                <>
+                  <LogIn size={17} />
+                  <span>Iniciar sesión</span>
+                </>
+              )}
             </button>
           </form>
         </div>

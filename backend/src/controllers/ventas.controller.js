@@ -425,7 +425,24 @@ export const listarVentas = async (_req, res) => {
          v.total,
          v.estado,
          v.observaciones,
-         v.creado_en
+         v.creado_en,
+         v.sesion_caja_id,
+         COALESCE(
+           (SELECT SUM(dv.cantidad) FROM detalle_ventas dv WHERE dv.venta_id = v.id),
+           0
+         ) AS cantidad_articulos,
+         COALESCE(
+           (SELECT json_agg(json_build_object(
+              'id', pg.id,
+              'metodo_pago', pg.metodo_pago,
+              'monto', pg.monto,
+              'referencia', pg.referencia,
+              'fecha_pago', pg.fecha_pago
+            ))
+            FROM pagos pg
+            WHERE pg.venta_id = v.id),
+           '[]'::json
+         ) AS pagos
        FROM ventas v
        INNER JOIN usuarios u ON u.id = v.usuario_id
        ORDER BY v.fecha_venta DESC, v.id DESC`,

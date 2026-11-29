@@ -30,6 +30,9 @@ node_modules/
 
 # Respaldos
 frontend-RESPALDO/
+database/backups/
+*.dump
+*.backup
 
 # Archivos locales de Bruno
 *.bru.bak

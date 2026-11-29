@@ -1,27 +1,55 @@
-
-import { useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   Bell,
-  ChevronRight,
   CalendarDays,
   Menu,
   Moon,
   Sun,
 } from "lucide-react";
+import { cajaService } from "../../services/cajaService";
 
 const pageNames = {
-  "/resumen": "Resumen",
-  "/punto-de-venta": "Punto de venta",
+  "/resumen": "Dashboard",
+  "/punto-de-venta": "Nueva venta",
+  "/ventas": "Historial de ventas",
+  "/productos": "Productos",
+  "/categorias": "Categorías",
   "/inventario": "Inventario",
-  "/ventas": "Ventas",
-  "/administracion": "Administración",
+  "/compras": "Compras",
+  "/proveedores": "Proveedores",
+  "/caja": "Cajas y cierres",
+  "/reportes": "Reportes",
+  "/usuarios": "Usuarios",
+  "/administracion": "Configuración",
 };
 
 function Header({ onMenuClick, onToggleTheme, darkMode }) {
   const location = useLocation();
+  const [cajaEstado, setCajaEstado] = useState(null);
+
+  useEffect(() => {
+    let activo = true;
+    cajaService
+      .obtenerCajaActual()
+      .then((caja) => {
+        if (activo) {
+          setCajaEstado({ abierta: Boolean(caja), id: caja?.id });
+        }
+      })
+      .catch(() => {
+        if (activo) {
+          setCajaEstado({ abierta: false });
+        }
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, [location.pathname]);
 
   const currentPage =
-    pageNames[location.pathname] || "Resumen";
+    pageNames[location.pathname] || "Dashboard";
   const themeLabel = darkMode ? "Activar modo claro" : "Activar modo oscuro";
 
   const currentDate = new Intl.DateTimeFormat("es-PE", {
@@ -45,27 +73,38 @@ function Header({ onMenuClick, onToggleTheme, darkMode }) {
           <Menu size={21} />
         </button>
 
-        <span className="hidden shrink-0 text-text-secondary sm:inline">
-          Mi negocio
-        </span>
-
-        <ChevronRight
-          size={15}
-          className="hidden shrink-0 text-text-secondary sm:block"
-        />
-
-        <span className="truncate font-semibold text-text-primary">
+        <span className="truncate text-base font-semibold text-text-primary">
           {currentPage}
         </span>
       </div>
 
       {/* INFORMACIÓN SUPERIOR */}
       <div className="flex shrink-0 items-center gap-2 sm:gap-4">
-        {/* Estado de caja */}
-        <span className="hidden items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-success sm:flex dark:border-emerald-800 dark:bg-emerald-950">
-          <span className="h-1.5 w-1.5 rounded-full bg-success" />
-          Caja abierta
-        </span>
+        {/* Estado de caja dinámico */}
+        {cajaEstado !== null && (
+          <Link
+            to="/caja"
+            title={
+              cajaEstado.abierta
+                ? `Caja abierta #${cajaEstado.id} - Clic para ver detalles`
+                : "Caja cerrada - Clic para abrir sesión"
+            }
+            className={`hidden items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition sm:flex ${
+              cajaEstado.abierta
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/40"
+                : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300 dark:hover:bg-amber-900/40"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                cajaEstado.abierta
+                  ? "bg-emerald-500 animate-pulse"
+                  : "bg-amber-500"
+              }`}
+            />
+            {cajaEstado.abierta ? "Caja abierta" : "Caja cerrada"}
+          </Link>
+        )}
 
         {/* Fecha */}
         <div className="hidden items-center gap-1.5 text-xs text-text-secondary md:flex">

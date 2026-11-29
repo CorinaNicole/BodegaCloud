@@ -3,6 +3,7 @@ import { Router } from "express";
 import {
   listarCategorias,
   crearCategoria,
+  actualizarCategoria,
 } from "../controllers/categorias.controller.js";
 
 import {
@@ -20,5 +21,8 @@ router.get("/", autorizarRoles("ADMINISTRADOR", "CAJERO"), listarCategorias);
 
 // Solo el Administrador puede crear categorías
 router.post("/", autorizarRoles("ADMINISTRADOR"), crearCategoria);
+
+// Solo el Administrador puede editar categorías
+router.put("/:id", autorizarRoles("ADMINISTRADOR"), actualizarCategoria);
 
 export default router;

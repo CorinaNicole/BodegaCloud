@@ -15,7 +15,23 @@ export const listarProductos = async (_req, res) => {
         p.stock_actual,
         p.stock_minimo,
         p.activo,
-        p.creado_en
+        p.imagen_url,
+        p.creado_en,
+        COALESCE(
+          (
+            SELECT dc.costo_unitario
+            FROM detalle_compras dc
+            INNER JOIN presentaciones pr ON pr.id = dc.presentacion_id
+            WHERE pr.producto_id = p.id
+            ORDER BY dc.id DESC
+            LIMIT 1
+          ),
+          (
+            SELECT ROUND(MIN(pr.precio_venta) * 0.70, 2)
+            FROM presentaciones pr
+            WHERE pr.producto_id = p.id AND pr.precio_venta > 0
+          )
+        ) AS costo_unitario
       FROM productos p
       INNER JOIN categorias c
         ON p.categoria_id = c.id
@@ -46,6 +62,7 @@ export const crearProducto = async (req, res) => {
       descripcion,
       unidad_base = "UND",
       stock_minimo = 0,
+      imagen_url = null,
     } = req.body ?? {};
 
     const categoriaId = Number(categoria_id);
@@ -95,10 +112,20 @@ export const crearProducto = async (req, res) => {
       });
     }
 
+    if (
+      imagen_url != null &&
+      (typeof imagen_url !== "string" || imagen_url.length > 1000)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "La URL de la imagen no es válida",
+      });
+    }
+
     const resultado = await pool.query(
       `INSERT INTO productos
-        (categoria_id, nombre, descripcion, unidad_base, stock_minimo)
-       VALUES ($1, $2, $3, $4, $5)
+        (categoria_id, nombre, descripcion, unidad_base, stock_minimo, imagen_url)
+       VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING *`,
       [
         categoriaId,
@@ -106,6 +133,7 @@ export const crearProducto = async (req, res) => {
         descripcion?.trim() || null,
         unidad_base,
         stock_minimo,
+        imagen_url?.trim() || null,
       ],
     );
 
@@ -131,6 +159,259 @@ export const crearProducto = async (req, res) => {
   }
 };
 
+// POST /api/productos/completo
+// Registra de manera atómica en una sola transacción: producto base, presentación y stock inicial
+export const registrarProductoCompleto = async (req, res) => {
+  const {
+    categoria_id,
+    nombre,
+    descripcion,
+    unidad_base = "UND",
+    stock_minimo = 0,
+    imagen_url = null,
+    presentacion = {},
+    stock_inicial = 0,
+    costo_unitario = null,
+    proveedor_id = null,
+  } = req.body ?? {};
+
+  const categoriaId = Number(categoria_id);
+  if (!Number.isSafeInteger(categoriaId) || categoriaId <= 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Debe indicar una categoría válida",
+    });
+  }
+
+  if (
+    typeof nombre !== "string" ||
+    !nombre.trim() ||
+    nombre.trim().length > 150
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "El nombre es obligatorio y debe tener máximo 150 caracteres",
+    });
+  }
+
+  if (!["UND", "KG", "L"].includes(unidad_base)) {
+    return res.status(400).json({
+      success: false,
+      message: "La unidad base debe ser UND, KG o L",
+    });
+  }
+
+  const stockMinNum = Number(stock_minimo) || 0;
+  if (stockMinNum < 0 || !Number.isFinite(stockMinNum)) {
+    return res.status(400).json({
+      success: false,
+      message: "El stock mínimo no puede ser negativo",
+    });
+  }
+
+  const stockIniNum = Number(stock_inicial) || 0;
+  if (stockIniNum < 0 || !Number.isFinite(stockIniNum)) {
+    return res.status(400).json({
+      success: false,
+      message: "El stock inicial no puede ser negativo",
+    });
+  }
+
+  // Validaciones de la presentación
+  const presNombre =
+    typeof presentacion.nombre === "string" && presentacion.nombre.trim()
+      ? presentacion.nombre.trim()
+      : "Unidad";
+  if (!presNombre || presNombre.length > 100) {
+    return res.status(400).json({
+      success: false,
+      message: "El nombre de la presentación debe tener entre 1 y 100 caracteres",
+    });
+  }
+
+  const factorConv = Number(presentacion.factor_conversion) || 1;
+  if (factorConv <= 0 || !Number.isFinite(factorConv)) {
+    return res.status(400).json({
+      success: false,
+      message: "El factor de conversión debe ser positivo",
+    });
+  }
+
+  const precioVentaNum = Number(presentacion.precio_venta);
+  if (!Number.isFinite(precioVentaNum) || precioVentaNum < 0) {
+    return res.status(400).json({
+      success: false,
+      message: "El precio de venta debe ser un número válido mayor o igual a cero",
+    });
+  }
+
+  const codigoBarras =
+    typeof presentacion.codigo_barras === "string" && presentacion.codigo_barras.trim()
+      ? presentacion.codigo_barras.trim()
+      : null;
+
+  let cliente;
+  try {
+    cliente = await pool.connect();
+
+    // 1. Verificar unicidad de código de barras antes de iniciar transacción
+    if (codigoBarras) {
+      const existeCodigo = await cliente.query(
+        `SELECT id, producto_id FROM presentaciones WHERE LOWER(TRIM(codigo_barras)) = LOWER(TRIM($1)) LIMIT 1`,
+        [codigoBarras]
+      );
+      if (existeCodigo.rows.length > 0) {
+        return res.status(409).json({
+          success: false,
+          message: "El código de barras ya se encuentra registrado en el sistema",
+        });
+      }
+    }
+
+    // 2. Verificar que la categoría exista
+    const existeCat = await cliente.query(
+      `SELECT id FROM categorias WHERE id = $1`,
+      [categoriaId]
+    );
+    if (existeCat.rows.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "La categoría indicada no existe",
+      });
+    }
+
+    await cliente.query("BEGIN");
+
+    // 3. Insertar producto base con su stock inicial exacto
+    const resProd = await cliente.query(
+      `INSERT INTO productos
+        (categoria_id, nombre, descripcion, unidad_base, stock_actual, stock_minimo, imagen_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      [
+        categoriaId,
+        nombre.trim(),
+        descripcion?.trim() || null,
+        unidad_base,
+        stockIniNum,
+        stockMinNum,
+        imagen_url?.trim() || null,
+      ]
+    );
+    const prodCreado = resProd.rows[0];
+
+    // 4. Insertar presentación comercial
+    const resPres = await cliente.query(
+      `INSERT INTO presentaciones
+        (producto_id, nombre, codigo_barras, factor_conversion, precio_venta, imagen_url)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING *`,
+      [
+        prodCreado.id,
+        presNombre,
+        codigoBarras,
+        factorConv,
+        precioVentaNum,
+        presentacion.imagen_url?.trim() || imagen_url?.trim() || null,
+      ]
+    );
+    const presCreada = resPres.rows[0];
+
+    // 5. Si hay stock inicial, registrar movimiento de auditoría en movimientos_inventario
+    let movCreado = null;
+    if (stockIniNum > 0) {
+      const resMov = await cliente.query(
+        `INSERT INTO movimientos_inventario
+          (
+            producto_id,
+            usuario_id,
+            tipo_movimiento,
+            motivo,
+            cantidad,
+            stock_anterior,
+            stock_nuevo,
+            observaciones
+          )
+         VALUES ($1, $2, 'ENTRADA', 'CORRECCION', $3, 0, $3, $4)
+         RETURNING *`,
+        [
+          prodCreado.id,
+          req.usuario.id,
+          stockIniNum,
+          "Stock inicial al registrar producto",
+        ]
+      );
+      movCreado = resMov.rows[0];
+    }
+
+    // 6. Si se especifica costo unitario y stock inicial, registrar en detalle_compras para costeo automático
+    const costoUnitarioNum = Number(costo_unitario ?? presentacion.costo_unitario ?? 0);
+    let provId = proveedor_id ? Number(proveedor_id) : null;
+    if (costoUnitarioNum > 0 && stockIniNum > 0) {
+      if (!provId) {
+        const primerProv = await cliente.query(
+          `SELECT id FROM proveedores WHERE activo = true ORDER BY id ASC LIMIT 1`
+        );
+        if (primerProv.rows.length > 0) {
+          provId = primerProv.rows[0].id;
+        }
+      }
+      if (provId) {
+        const totalCompra = Number((costoUnitarioNum * stockIniNum).toFixed(2));
+        const resCompra = await cliente.query(
+          `INSERT INTO compras (proveedor_id, usuario_id, tipo_comprobante, numero_comprobante, total, estado, observaciones)
+           VALUES ($1, $2, 'NINGUNO', 'INICIAL', $3, 'REGISTRADA', 'Stock inicial y costo unitario base al registrar producto')
+           RETURNING id`,
+          [provId, req.usuario.id, totalCompra]
+        );
+        const compraId = resCompra.rows[0]?.id;
+        if (compraId) {
+          await cliente.query(
+            `INSERT INTO detalle_compras (compra_id, presentacion_id, cantidad, costo_unitario)
+             VALUES ($1, $2, $3, $4)`,
+            [compraId, presCreada.id, stockIniNum, costoUnitarioNum]
+          );
+        }
+      }
+    }
+
+    await cliente.query("COMMIT");
+
+    return res.status(201).json({
+      success: true,
+      message: "Producto, presentación y stock inicial registrados correctamente",
+      data: {
+        ...prodCreado,
+        presentacion: presCreada,
+        movimiento: movCreado,
+      },
+    });
+  } catch (error) {
+    if (cliente) {
+      try {
+        await cliente.query("ROLLBACK");
+      } catch (rbErr) {
+        console.error("Error al revertir transacción:", rbErr);
+      }
+    }
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "El código de barras o el nombre de presentación ya existe",
+      });
+    }
+
+    console.error("Error al registrar producto completo:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Error interno al registrar el producto de forma atómica",
+    });
+  } finally {
+    cliente?.release();
+  }
+};
+
 // PUT /api/productos/:id
 export const actualizarProducto = async (req, res) => {
   try {
@@ -143,8 +424,15 @@ export const actualizarProducto = async (req, res) => {
       });
     }
 
-    const { categoria_id, nombre, descripcion, unidad_base, stock_minimo } =
-      req.body ?? {};
+    const {
+      categoria_id,
+      nombre,
+      descripcion,
+      unidad_base,
+      stock_minimo,
+      imagen_url = null,
+      costo_unitario = null,
+    } = req.body ?? {};
 
     const categoriaId = Number(categoria_id);
 
@@ -199,8 +487,9 @@ export const actualizarProducto = async (req, res) => {
            nombre = $2,
            descripcion = $3,
            unidad_base = $4,
-           stock_minimo = $5
-       WHERE id = $6
+           stock_minimo = $5,
+           imagen_url = COALESCE($6, imagen_url)
+       WHERE id = $7
        RETURNING *`,
       [
         categoriaId,
@@ -208,6 +497,7 @@ export const actualizarProducto = async (req, res) => {
         descripcion?.trim() || null,
         unidad_base,
         stock_minimo,
+        imagen_url?.trim() || null,
         id,
       ],
     );
@@ -219,10 +509,65 @@ export const actualizarProducto = async (req, res) => {
       });
     }
 
+    // Si se envía costo_unitario válido, actualizar o registrar en detalle_compras
+    let costoGuardado = null;
+    if (
+      costo_unitario !== undefined &&
+      costo_unitario !== null &&
+      !isNaN(Number(costo_unitario)) &&
+      Number(costo_unitario) >= 0
+    ) {
+      costoGuardado = Number(Number(costo_unitario).toFixed(2));
+      const resDc = await pool.query(
+        `SELECT dc.id
+         FROM detalle_compras dc
+         INNER JOIN presentaciones pr ON pr.id = dc.presentacion_id
+         WHERE pr.producto_id = $1
+         ORDER BY dc.id DESC
+         LIMIT 1`,
+        [id],
+      );
+      if (resDc.rows.length > 0) {
+        await pool.query(
+          `UPDATE detalle_compras SET costo_unitario = $1 WHERE id = $2`,
+          [costoGuardado, resDc.rows[0].id],
+        );
+      } else {
+        const resPres = await pool.query(
+          `SELECT id FROM presentaciones WHERE producto_id = $1 ORDER BY id ASC LIMIT 1`,
+          [id],
+        );
+        if (resPres.rows.length > 0) {
+          const presId = resPres.rows[0].id;
+          const resProv = await pool.query(
+            `SELECT id FROM proveedores WHERE activo = true ORDER BY id ASC LIMIT 1`,
+          );
+          const provId = resProv.rows[0]?.id || 1;
+          const usuarioId = req.usuario?.id || 1;
+          const resComp = await pool.query(
+            `INSERT INTO compras (proveedor_id, usuario_id, tipo_comprobante, numero_comprobante, total, estado, observaciones)
+             VALUES ($1, $2, 'NINGUNO', 'INICIAL', $3, 'REGISTRADA', 'Costo base configurado en catálogo')
+             RETURNING id`,
+            [provId, usuarioId, costoGuardado],
+          );
+          if (resComp.rows[0]?.id) {
+            await pool.query(
+              `INSERT INTO detalle_compras (compra_id, presentacion_id, cantidad, costo_unitario)
+               VALUES ($1, $2, 1, $3)`,
+              [resComp.rows[0].id, presId, costoGuardado],
+            );
+          }
+        }
+      }
+    }
+
     return res.status(200).json({
       success: true,
       message: "Producto actualizado correctamente",
-      data: resultado.rows[0],
+      data: {
+        ...resultado.rows[0],
+        costo_unitario: costoGuardado ?? resultado.rows[0].costo_unitario,
+      },
     });
   } catch (error) {
     if (error.code === "23503") {
@@ -263,7 +608,23 @@ export const obtenerProductoPorId = async (req, res) => {
         p.stock_actual,
         p.stock_minimo,
         p.activo,
-        p.creado_en
+        p.imagen_url,
+        p.creado_en,
+        COALESCE(
+          (
+            SELECT dc.costo_unitario
+            FROM detalle_compras dc
+            INNER JOIN presentaciones pr ON pr.id = dc.presentacion_id
+            WHERE pr.producto_id = p.id
+            ORDER BY dc.id DESC
+            LIMIT 1
+          ),
+          (
+            SELECT ROUND(MIN(pr.precio_venta) * 0.70, 2)
+            FROM presentaciones pr
+            WHERE pr.producto_id = p.id AND pr.precio_venta > 0
+          )
+        ) AS costo_unitario
        FROM productos p
        INNER JOIN categorias c ON p.categoria_id = c.id
        WHERE p.id = $1`,
@@ -341,5 +702,192 @@ export const desactivarProducto = async (req, res) => {
       success: false,
       message: "Error interno al desactivar el producto",
     });
+  }
+};
+
+export const eliminarProducto = async (req, res) => {
+  const cliente = await pool.connect();
+  try {
+    const id = Number(req.params.id);
+    const definitivo = req.query.definitivo === "true";
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "El ID del producto no es válido",
+      });
+    }
+
+    await cliente.query("BEGIN");
+
+    // 1. Verificar si el producto existe
+    const prodRes = await cliente.query("SELECT * FROM productos WHERE id = $1", [id]);
+    if (prodRes.rowCount === 0) {
+      await cliente.query("ROLLBACK");
+      return res.status(404).json({
+        success: false,
+        message: "Producto no encontrado",
+      });
+    }
+
+    if (definitivo) {
+      // Eliminación física definitiva de la base de datos
+      const presRes = await cliente.query(
+        "SELECT id FROM presentaciones WHERE producto_id = $1",
+        [id]
+      );
+      const presIds = presRes.rows.map((p) => p.id);
+
+      if (presIds.length > 0) {
+        await cliente.query(
+          "DELETE FROM detalle_compras WHERE presentacion_id = ANY($1::bigint[])",
+          [presIds]
+        );
+        await cliente.query(
+          "DELETE FROM detalle_ventas WHERE presentacion_id = ANY($1::bigint[])",
+          [presIds]
+        );
+        await cliente.query("DELETE FROM presentaciones WHERE producto_id = $1", [id]);
+      }
+
+      await cliente.query("DELETE FROM movimientos_inventario WHERE producto_id = $1", [id]);
+      await cliente.query("DELETE FROM productos WHERE id = $1", [id]);
+
+      await cliente.query("COMMIT");
+      return res.status(200).json({
+        success: true,
+        message: "Producto eliminado definitivamente de la base de datos",
+        tipo: "FISICO",
+      });
+    }
+
+    // 2. Comprobar si tiene movimientos de inventario o historial
+    const movsRes = await cliente.query(
+      "SELECT id FROM movimientos_inventario WHERE producto_id = $1 LIMIT 1",
+      [id]
+    );
+
+    // Si tiene movimientos, aplicamos baja lógica (activo = false) para preservar el Kardex
+    if (movsRes.rowCount > 0) {
+      await cliente.query("UPDATE productos SET activo = false WHERE id = $1", [id]);
+      await cliente.query("UPDATE presentaciones SET activo = false WHERE producto_id = $1", [id]);
+
+      await cliente.query("COMMIT");
+      return res.status(200).json({
+        success: true,
+        message: "Producto retirado y dado de baja del inventario correctamente",
+        tipo: "LOGICO",
+      });
+    }
+
+    // Si no tiene movimientos, intentamos eliminar físicamente sus presentaciones y el producto
+    try {
+      await cliente.query("DELETE FROM presentaciones WHERE producto_id = $1", [id]);
+      await cliente.query("DELETE FROM productos WHERE id = $1", [id]);
+
+      await cliente.query("COMMIT");
+      return res.status(200).json({
+        success: true,
+        message: "Producto eliminado correctamente del inventario",
+        tipo: "FISICO",
+      });
+    } catch (fkErr) {
+      await cliente.query("UPDATE productos SET activo = false WHERE id = $1", [id]);
+      await cliente.query("UPDATE presentaciones SET activo = false WHERE producto_id = $1", [id]);
+
+      await cliente.query("COMMIT");
+      return res.status(200).json({
+        success: true,
+        message: "Producto retirado y dado de baja del inventario correctamente",
+        tipo: "LOGICO",
+      });
+    }
+  } catch (error) {
+    await cliente.query("ROLLBACK");
+    console.error("Error al eliminar producto:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Error interno al eliminar el producto",
+    });
+  } finally {
+    cliente.release();
+  }
+};
+
+// DELETE /api/productos/inactivos/purgar
+// Elimina definitivamente todos los productos inactivos y registros relacionados de la base de datos
+export const purgarProductosInactivos = async (_req, res) => {
+  const cliente = await pool.connect();
+  try {
+    await cliente.query("BEGIN");
+
+    // 1. Obtener IDs y nombres de los productos inactivos
+    const inactivosRes = await cliente.query(
+      "SELECT id, nombre FROM productos WHERE activo = false"
+    );
+
+    if (inactivosRes.rowCount === 0) {
+      await cliente.query("ROLLBACK");
+      return res.status(200).json({
+        success: true,
+        message: "No hay productos inactivos para purgar",
+        eliminados: 0,
+        nombres: [],
+      });
+    }
+
+    const idsInactivos = inactivosRes.rows.map((p) => p.id);
+
+    // 2. Obtener presentaciones asociadas
+    const presRes = await cliente.query(
+      "SELECT id FROM presentaciones WHERE producto_id = ANY($1::bigint[])",
+      [idsInactivos]
+    );
+    const idsPresentaciones = presRes.rows.map((pr) => pr.id);
+
+    if (idsPresentaciones.length > 0) {
+      await cliente.query(
+        "DELETE FROM detalle_compras WHERE presentacion_id = ANY($1::bigint[])",
+        [idsPresentaciones]
+      );
+      await cliente.query(
+        "DELETE FROM detalle_ventas WHERE presentacion_id = ANY($1::bigint[])",
+        [idsPresentaciones]
+      );
+      await cliente.query(
+        "DELETE FROM presentaciones WHERE id = ANY($1::bigint[])",
+        [idsPresentaciones]
+      );
+    }
+
+    await cliente.query(
+      "DELETE FROM movimientos_inventario WHERE producto_id = ANY($1::bigint[])",
+      [idsInactivos]
+    );
+
+    await cliente.query(
+      "DELETE FROM productos WHERE id = ANY($1::bigint[])",
+      [idsInactivos]
+    );
+
+    await cliente.query("COMMIT");
+
+    return res.status(200).json({
+      success: true,
+      message: `Se eliminaron definitivamente ${idsInactivos.length} productos inactivos de la base de datos`,
+      eliminados: idsInactivos.length,
+      nombres: inactivosRes.rows.map((p) => p.nombre),
+    });
+  } catch (error) {
+    await cliente.query("ROLLBACK");
+    console.error("Error al purgar productos inactivos:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Error interno al purgar los productos inactivos",
+    });
+  } finally {
+    cliente.release();
   }
 };

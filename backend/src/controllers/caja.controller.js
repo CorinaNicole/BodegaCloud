@@ -77,22 +77,55 @@ export const abrirCaja = async (req, res) => {
 export const obtenerCajaActual = async (req, res) => {
   try {
     const usuarioId = req.usuario.id;
+    const esAdmin = req.usuario.rol === "ADMINISTRADOR";
 
-    const resultado = await pool.query(
+    // 1. Buscar sesión abierta del usuario
+    let resultado = await pool.query(
       `SELECT
-         id,
-         usuario_id,
-         fecha_apertura,
-         monto_inicial,
-         estado,
-         fecha_cierre
-       FROM sesiones_caja
-       WHERE usuario_id = $1
-         AND estado = 'ABIERTA'
-       ORDER BY fecha_apertura DESC
+         sc.id,
+         sc.usuario_id,
+         u.nombre AS cajero,
+         u.email AS cajero_email,
+         sc.fecha_apertura,
+         sc.monto_inicial,
+         sc.estado,
+         sc.fecha_cierre,
+         sc.efectivo_esperado,
+         sc.efectivo_contado,
+         sc.diferencia,
+         sc.observaciones
+       FROM sesiones_caja sc
+       INNER JOIN usuarios u ON u.id = sc.usuario_id
+       WHERE sc.usuario_id = $1
+         AND sc.estado = 'ABIERTA'
+       ORDER BY sc.fecha_apertura DESC
        LIMIT 1`,
       [usuarioId],
     );
+
+    // 2. Si no tiene propia y es administrador, buscar si hay alguna caja abierta en el sistema
+    if (resultado.rows.length === 0 && esAdmin) {
+      resultado = await pool.query(
+        `SELECT
+           sc.id,
+           sc.usuario_id,
+           u.nombre AS cajero,
+           u.email AS cajero_email,
+           sc.fecha_apertura,
+           sc.monto_inicial,
+           sc.estado,
+           sc.fecha_cierre,
+           sc.efectivo_esperado,
+           sc.efectivo_contado,
+           sc.diferencia,
+           sc.observaciones
+         FROM sesiones_caja sc
+         INNER JOIN usuarios u ON u.id = sc.usuario_id
+         WHERE sc.estado = 'ABIERTA'
+         ORDER BY sc.fecha_apertura DESC
+         LIMIT 1`,
+      );
+    }
 
     if (resultado.rows.length === 0) {
       return res.status(404).json({
@@ -101,10 +134,69 @@ export const obtenerCajaActual = async (req, res) => {
       });
     }
 
+    const sesion = resultado.rows[0];
+
+    // Consultar movimientos de efectivo
+    const movimientos = await pool.query(
+      `SELECT
+         COALESCE(SUM(monto) FILTER (WHERE tipo_movimiento = 'INGRESO'), 0) AS ingresos,
+         COALESCE(SUM(monto) FILTER (WHERE tipo_movimiento = 'RETIRO'), 0) AS retiros
+       FROM movimientos_caja
+       WHERE sesion_caja_id = $1`,
+      [sesion.id],
+    );
+
+    // Consultar cobros válidos por método de pago
+    const pagos = await pool.query(
+      `SELECT
+         COALESCE(SUM(p.monto) FILTER (WHERE p.metodo_pago = 'EFECTIVO'), 0) AS efectivo,
+         COALESCE(SUM(p.monto) FILTER (WHERE p.metodo_pago = 'YAPE'), 0) AS yape,
+         COALESCE(SUM(p.monto) FILTER (WHERE p.metodo_pago = 'PLIN'), 0) AS plin
+       FROM ventas v
+       INNER JOIN pagos p ON p.venta_id = v.id
+       WHERE v.sesion_caja_id = $1
+         AND v.estado = 'REGISTRADA'`,
+      [sesion.id],
+    );
+
+    // Total de operaciones de venta válidas
+    const ventasTotales = await pool.query(
+      `SELECT
+         COUNT(id) AS cantidad_ventas,
+         COALESCE(SUM(total), 0) AS total_ventas
+       FROM ventas
+       WHERE sesion_caja_id = $1
+         AND estado = 'REGISTRADA'`,
+      [sesion.id],
+    );
+
+    const m = movimientos.rows[0];
+    const p = pagos.rows[0];
+    const vt = ventasTotales.rows[0];
+
+    const aCentimos = (v) => Math.round(Number(v || 0) * 100);
+    const esperadoCentimos =
+      aCentimos(sesion.monto_inicial) +
+      aCentimos(m.ingresos) -
+      aCentimos(m.retiros) +
+      aCentimos(p.efectivo);
+
+    const datosCompletos = {
+      ...sesion,
+      ingresos: Number(m.ingresos),
+      retiros: Number(m.retiros),
+      ventas_efectivo: Number(p.efectivo),
+      ventas_yape: Number(p.yape),
+      ventas_plin: Number(p.plin),
+      cantidad_ventas: Number(vt.cantidad_ventas),
+      total_ventas: Number(vt.total_ventas),
+      efectivo_esperado: (esperadoCentimos / 100).toFixed(2),
+    };
+
     return res.status(200).json({
       success: true,
       message: "Sesión de caja activa encontrada",
-      data: resultado.rows[0],
+      data: datosCompletos,
     });
   } catch (error) {
     console.error("Error al consultar caja:", error.message);
@@ -284,8 +376,10 @@ export const cerrarCaja = async (req, res) => {
 
   try {
     const usuarioId = req.usuario.id;
-    const { efectivo_contado, observaciones } = req.body ?? {};
-    const montoTexto = String(efectivo_contado ?? "");
+    const esAdmin = req.usuario.rol === "ADMINISTRADOR";
+    const { efectivo_contado, monto_efectivo_cierre, observaciones } = req.body ?? {};
+    const montoFinal = efectivo_contado !== undefined ? efectivo_contado : monto_efectivo_cierre;
+    const montoTexto = String(montoFinal ?? "");
 
     if (
       !/^\d+(\.\d{1,2})?$/.test(montoTexto) ||
@@ -317,9 +411,11 @@ export const cerrarCaja = async (req, res) => {
     const cajaResultado = await client.query(
       `SELECT id, usuario_id, monto_inicial
        FROM sesiones_caja
-       WHERE usuario_id = $1 AND estado = 'ABIERTA'
+       WHERE (usuario_id = $1 OR $2 = 'ADMINISTRADOR') AND estado = 'ABIERTA'
+       ORDER BY id DESC
+       LIMIT 1
        FOR UPDATE`,
-      [usuarioId],
+      [usuarioId, req.usuario.rol],
     );
 
     if (cajaResultado.rows.length === 0) {
@@ -448,5 +544,173 @@ export const cerrarCaja = async (req, res) => {
     });
   } finally {
     if (client) client.release();
+  }
+};
+
+export const listarMovimientosCaja = async (req, res) => {
+  try {
+    const sesionId = req.query.sesion_id;
+    let sesionAFiltrar = sesionId;
+
+    if (!sesionAFiltrar) {
+      const cajaActual = await pool.query(
+        `SELECT id FROM sesiones_caja WHERE (usuario_id = $1 OR $2 = 'ADMINISTRADOR') AND estado = 'ABIERTA' ORDER BY fecha_apertura DESC LIMIT 1`,
+        [req.usuario.id, req.usuario.rol],
+      );
+      if (cajaActual.rows.length === 0) {
+        return res.status(200).json({ success: true, data: [] });
+      }
+      sesionAFiltrar = cajaActual.rows[0].id;
+    }
+
+    const resultado = await pool.query(
+      `SELECT
+         m.*,
+         u.nombre AS usuario
+       FROM movimientos_caja m
+       LEFT JOIN usuarios u ON u.id = m.usuario_id
+       WHERE m.sesion_caja_id = $1
+       ORDER BY m.id DESC`,
+      [sesionAFiltrar],
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: resultado.rows,
+    });
+  } catch (error) {
+    console.error("Error al listar movimientos de caja:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Error interno al listar movimientos de caja",
+    });
+  }
+};
+
+export const listarSesionesCaja = async (req, res) => {
+  try {
+    const esAdmin = req.usuario.rol === "ADMINISTRADOR";
+    const query = esAdmin
+      ? `SELECT
+           sc.*,
+           u.nombre AS cajero,
+           u.email AS cajero_email,
+           (SELECT COUNT(v.id) FROM ventas v WHERE v.sesion_caja_id = sc.id AND v.estado = 'REGISTRADA') AS cantidad_ventas,
+           (SELECT COALESCE(SUM(v.total), 0) FROM ventas v WHERE v.sesion_caja_id = sc.id AND v.estado = 'REGISTRADA') AS total_ventas
+         FROM sesiones_caja sc
+         INNER JOIN usuarios u ON u.id = sc.usuario_id
+         ORDER BY sc.fecha_apertura DESC`
+      : `SELECT
+           sc.*,
+           u.nombre AS cajero,
+           u.email AS cajero_email,
+           (SELECT COUNT(v.id) FROM ventas v WHERE v.sesion_caja_id = sc.id AND v.estado = 'REGISTRADA') AS cantidad_ventas,
+           (SELECT COALESCE(SUM(v.total), 0) FROM ventas v WHERE v.sesion_caja_id = sc.id AND v.estado = 'REGISTRADA') AS total_ventas
+         FROM sesiones_caja sc
+         INNER JOIN usuarios u ON u.id = sc.usuario_id
+         WHERE sc.usuario_id = $1
+         ORDER BY sc.fecha_apertura DESC`;
+
+    const params = esAdmin ? [] : [req.usuario.id];
+    const resultado = await pool.query(query, params);
+
+    return res.status(200).json({
+      success: true,
+      data: resultado.rows,
+    });
+  } catch (error) {
+    console.error("Error al listar sesiones de caja:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Error interno al listar sesiones de caja",
+    });
+  }
+};
+
+export const obtenerSesionPorId = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const resultado = await pool.query(
+      `SELECT
+         sc.*,
+         u.nombre AS cajero,
+         u.email AS cajero_email
+       FROM sesiones_caja sc
+       INNER JOIN usuarios u ON u.id = sc.usuario_id
+       WHERE sc.id = $1`,
+      [id],
+    );
+
+    if (resultado.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Sesión de caja no encontrada",
+      });
+    }
+
+    const sesion = resultado.rows[0];
+
+    const movimientos = await pool.query(
+      `SELECT
+         COALESCE(SUM(monto) FILTER (WHERE tipo_movimiento = 'INGRESO'), 0) AS ingresos,
+         COALESCE(SUM(monto) FILTER (WHERE tipo_movimiento = 'RETIRO'), 0) AS retiros
+       FROM movimientos_caja
+       WHERE sesion_caja_id = $1`,
+      [sesion.id],
+    );
+
+    const pagos = await pool.query(
+      `SELECT
+         COALESCE(SUM(p.monto) FILTER (WHERE p.metodo_pago = 'EFECTIVO'), 0) AS efectivo,
+         COALESCE(SUM(p.monto) FILTER (WHERE p.metodo_pago = 'YAPE'), 0) AS yape,
+         COALESCE(SUM(p.monto) FILTER (WHERE p.metodo_pago = 'PLIN'), 0) AS plin
+       FROM ventas v
+       INNER JOIN pagos p ON p.venta_id = v.id
+       WHERE v.sesion_caja_id = $1
+         AND v.estado = 'REGISTRADA'`,
+      [sesion.id],
+    );
+
+    const ventasTotales = await pool.query(
+      `SELECT
+         COUNT(id) AS cantidad_ventas,
+         COALESCE(SUM(total), 0) AS total_ventas
+       FROM ventas
+       WHERE sesion_caja_id = $1
+         AND estado = 'REGISTRADA'`,
+      [sesion.id],
+    );
+
+    const m = movimientos.rows[0];
+    const p = pagos.rows[0];
+    const vt = ventasTotales.rows[0];
+
+    const aCentimos = (v) => Math.round(Number(v || 0) * 100);
+    const esperadoCentimos =
+      aCentimos(sesion.monto_inicial) +
+      aCentimos(m.ingresos) -
+      aCentimos(m.retiros) +
+      aCentimos(p.efectivo);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        ...sesion,
+        ingresos: Number(m.ingresos),
+        retiros: Number(m.retiros),
+        ventas_efectivo: Number(p.efectivo),
+        ventas_yape: Number(p.yape),
+        ventas_plin: Number(p.plin),
+        cantidad_ventas: Number(vt.cantidad_ventas),
+        total_ventas: Number(vt.total_ventas),
+        efectivo_esperado: sesion.efectivo_esperado || (esperadoCentimos / 100).toFixed(2),
+      },
+    });
+  } catch (error) {
+    console.error("Error al obtener detalle de sesión:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Error interno al obtener sesión de caja",
+    });
   }
 };

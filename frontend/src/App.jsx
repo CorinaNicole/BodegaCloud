@@ -1,7 +1,7 @@
-
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { BrowserRouter } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
 import AppRoutes from "./routes/AppRoutes";
 
 function App() {
@@ -24,7 +24,10 @@ function App() {
 
   function toggleTheme() {
     const nextDarkMode = !darkMode;
-    if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      !document.startViewTransition ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       applyTheme(nextDarkMode);
       return;
     }
@@ -36,9 +39,11 @@ function App() {
 
   return (
     <BrowserRouter>
-      <div data-theme={darkMode ? "dark" : undefined}>
-        <AppRoutes darkMode={darkMode} onToggleTheme={toggleTheme} />
-      </div>
+      <AuthProvider>
+        <div data-theme={darkMode ? "dark" : undefined}>
+          <AppRoutes darkMode={darkMode} onToggleTheme={toggleTheme} />
+        </div>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

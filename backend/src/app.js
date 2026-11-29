@@ -9,6 +9,10 @@ import proveedoresRoutes from "./routes/proveedores.routes.js";
 import comprasRoutes from "./routes/compras.routes.js";
 import ventasRoutes from "./routes/ventas.routes.js";
 import cajaRoutes from "./routes/caja.routes.js";
+import catalogoExternoRoutes from "./routes/catalogo-externo.routes.js";
+import usuariosRoutes from "./routes/usuarios.routes.js";
+import configuracionRoutes from "./routes/configuracion.routes.js";
+import dashboardRoutes from "./routes/dashboard.routes.js";
 
 const app = express();
 
@@ -25,6 +29,15 @@ app.get("/api/health", (_req, res) => {
 
 // Rutas de autenticación
 app.use("/api/auth", authRoutes);
+
+// Rutas de usuarios (gestión administrativa)
+app.use("/api/usuarios", usuariosRoutes);
+
+// Rutas de configuración comercial
+app.use("/api/configuracion", configuracionRoutes);
+
+// Rutas de métricas y dashboard
+app.use("/api/dashboard", dashboardRoutes);
 
 // Rutas de categorías
 app.use("/api/categorias", categoriasRoutes);
@@ -49,5 +62,8 @@ app.use("/api/ventas", ventasRoutes);
 
 // Rutas de caja
 app.use("/api/caja", cajaRoutes);
+
+// Rutas de catálogo externo (Open Food Facts / verificación local)
+app.use("/api/catalogo-externo", catalogoExternoRoutes);
 
 export default app;

@@ -5,6 +5,9 @@ import {
   obtenerCajaActual,
   registrarMovimientoCaja,
   cerrarCaja,
+  listarMovimientosCaja,
+  listarSesionesCaja,
+  obtenerSesionPorId,
 } from "../controllers/caja.controller.js";
 
 import {
@@ -27,6 +30,13 @@ router.get(
   obtenerCajaActual,
 );
 
+// Consultar movimientos de caja (sesión actual o por sesion_id)
+router.get(
+  "/movimientos",
+  autorizarRoles("ADMINISTRADOR", "CAJERO"),
+  listarMovimientosCaja,
+);
+
 // Registrar ingresos y retiros de efectivo
 router.post(
   "/movimientos",
@@ -36,5 +46,19 @@ router.post(
 
 // Cerrar la sesión de caja
 router.post("/cerrar", autorizarRoles("ADMINISTRADOR", "CAJERO"), cerrarCaja);
+
+// Historial de sesiones de caja
+router.get(
+  "/sesiones",
+  autorizarRoles("ADMINISTRADOR", "CAJERO"),
+  listarSesionesCaja,
+);
+
+// Detalle de una sesión específica
+router.get(
+  "/sesiones/:id",
+  autorizarRoles("ADMINISTRADOR", "CAJERO"),
+  obtenerSesionPorId,
+);
 
 export default router;
