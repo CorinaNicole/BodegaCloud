@@ -49,7 +49,10 @@ export async function consultarCodigoBarras(req, res) {
          p.nombre AS producto_nombre,
          p.descripcion,
          p.stock_actual,
+         p.stock_minimo,
          p.unidad_base,
+         p.activo AS producto_activo,
+         c.id AS categoria_id,
          c.nombre AS categoria
        FROM presentaciones pr
        INNER JOIN productos p ON p.id = pr.producto_id
@@ -61,11 +64,19 @@ export async function consultarCodigoBarras(req, res) {
 
     if (consultaLocal.rows.length > 0) {
       const local = consultaLocal.rows[0];
+      const esActivo = Boolean(local.producto_activo && local.presentacion_activa);
+
       return res.status(200).json({
         success: true,
         encontrado: true,
         ya_registrado: true,
-        message: "El código de barras ya se encuentra registrado en el inventario local.",
+        activo: esActivo,
+        producto_activo: Boolean(local.producto_activo),
+        presentacion_activa: Boolean(local.presentacion_activa),
+        permitido_vender: esActivo && Number(local.stock_actual) > 0,
+        message: esActivo
+          ? "El código de barras ya se encuentra registrado en el inventario local."
+          : "El código de barras pertenece a un producto o presentación actualmente desactivada.",
         data: {
           codigo_barras: local.codigo_barras,
           nombre: local.producto_nombre,
@@ -73,11 +84,16 @@ export async function consultarCodigoBarras(req, res) {
           presentacion: local.presentacion_nombre,
           precio_venta: Number(local.precio_venta),
           stock_actual: Number(local.stock_actual),
+          stock_minimo: Number(local.stock_minimo || 0),
           unidad_base: local.unidad_base,
           producto_id: local.producto_id,
           presentacion_id: local.presentacion_id,
+          categoria_id: local.categoria_id,
           categoria: local.categoria || "Abarrotes",
           imagen_url: local.imagen_url || null,
+          activo: esActivo,
+          producto_activo: Boolean(local.producto_activo),
+          presentacion_activa: Boolean(local.presentacion_activa),
           fuente: "Base de datos local",
         },
       });

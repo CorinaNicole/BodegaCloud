@@ -46,8 +46,17 @@ if pg_dump -h "${DB_HOST}" -p "${DB_PORT}" -U "${DB_USER}" -F p -b -v --no-owner
     unset PGPASSWORD
     echo ""
     echo "[ÉXITO] Respaldo generado correctamente."
-    echo "Archivo: $(basename "${BACKUP_FILE}") ($(du -h "${BACKUP_FILE}" | cut -f1))"
+    echo "Archivo SQL: $(basename "${BACKUP_FILE}") ($(du -h "${BACKUP_FILE}" | cut -f1))"
     echo "Ubicación: ${BACKUP_FILE}"
+
+    # Respaldo de imágenes personalizadas de productos
+    if [ -d "$ROOT_DIR/backend/uploads" ]; then
+        UPLOADS_TAR="$BACKUP_DIR/bodegacloud_uploads_${TIMESTAMP}.tar.gz"
+        tar -czf "$UPLOADS_TAR" -C "$ROOT_DIR/backend" uploads 2>/dev/null || true
+        if [ -f "$UPLOADS_TAR" ]; then
+            echo "Archivo Imágenes: $(basename "$UPLOADS_TAR")"
+        fi
+    fi
 else
     STATUS=$?
     unset PGPASSWORD

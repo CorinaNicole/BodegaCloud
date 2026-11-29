@@ -1,4 +1,8 @@
 import pool from "../config/database.js";
+import {
+  procesarImagenEntrada,
+  eliminarImagenLocalSiExiste,
+} from "../utils/imageStorage.js";
 
 // GET /api/productos
 // Listar productos con su categoría y stock.
@@ -112,14 +116,9 @@ export const crearProducto = async (req, res) => {
       });
     }
 
-    if (
-      imagen_url != null &&
-      (typeof imagen_url !== "string" || imagen_url.length > 1000)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "La URL de la imagen no es válida",
-      });
+    let imagenFinal = null;
+    if (imagen_url != null && imagen_url !== "") {
+      imagenFinal = procesarImagenEntrada(imagen_url, "prod");
     }
 
     const resultado = await pool.query(
@@ -133,7 +132,7 @@ export const crearProducto = async (req, res) => {
         descripcion?.trim() || null,
         unidad_base,
         stock_minimo,
-        imagen_url?.trim() || null,
+        imagenFinal,
       ],
     );
 
@@ -282,7 +281,20 @@ export const registrarProductoCompleto = async (req, res) => {
 
     await cliente.query("BEGIN");
 
-    // 3. Insertar producto base con su stock inicial exacto
+    // 3. Procesar y persistir imagen si se proporciona
+    let imagenProdFinal = null;
+    if (imagen_url != null && imagen_url !== "") {
+      imagenProdFinal = procesarImagenEntrada(imagen_url, "prod");
+    }
+
+    let imagenPresFinal = null;
+    if (presentacion.imagen_url != null && presentacion.imagen_url !== "") {
+      imagenPresFinal = procesarImagenEntrada(presentacion.imagen_url, "pres");
+    } else {
+      imagenPresFinal = imagenProdFinal;
+    }
+
+    // 4. Insertar producto base con su stock inicial exacto
     const resProd = await cliente.query(
       `INSERT INTO productos
         (categoria_id, nombre, descripcion, unidad_base, stock_actual, stock_minimo, imagen_url)
@@ -295,12 +307,12 @@ export const registrarProductoCompleto = async (req, res) => {
         unidad_base,
         stockIniNum,
         stockMinNum,
-        imagen_url?.trim() || null,
+        imagenProdFinal,
       ]
     );
     const prodCreado = resProd.rows[0];
 
-    // 4. Insertar presentación comercial
+    // 5. Insertar presentación comercial
     const resPres = await cliente.query(
       `INSERT INTO presentaciones
         (producto_id, nombre, codigo_barras, factor_conversion, precio_venta, imagen_url)
@@ -312,7 +324,7 @@ export const registrarProductoCompleto = async (req, res) => {
         codigoBarras,
         factorConv,
         precioVentaNum,
-        presentacion.imagen_url?.trim() || imagen_url?.trim() || null,
+        imagenPresFinal,
       ]
     );
     const presCreada = resPres.rows[0];
@@ -481,6 +493,28 @@ export const actualizarProducto = async (req, res) => {
       });
     }
 
+    // Consultar imagen actual previa para prevenir archivos huérfanos al actualizar
+    const prodPrevio = await pool.query(
+      "SELECT imagen_url FROM productos WHERE id = $1",
+      [id]
+    );
+    if (prodPrevio.rowCount === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Producto no encontrado",
+      });
+    }
+    const imagenAnterior = prodPrevio.rows[0].imagen_url;
+
+    let actualizarImagen = false;
+    let imagenFinal = null;
+    if (imagen_url !== undefined) {
+      actualizarImagen = true;
+      if (imagen_url != null && String(imagen_url).trim() !== "") {
+        imagenFinal = procesarImagenEntrada(imagen_url, `prod-${id}`);
+      }
+    }
+
     const resultado = await pool.query(
       `UPDATE productos
        SET categoria_id = $1,
@@ -488,8 +522,8 @@ export const actualizarProducto = async (req, res) => {
            descripcion = $3,
            unidad_base = $4,
            stock_minimo = $5,
-           imagen_url = COALESCE($6, imagen_url)
-       WHERE id = $7
+           imagen_url = CASE WHEN $6::boolean THEN $7 ELSE imagen_url END
+       WHERE id = $8
        RETURNING *`,
       [
         categoriaId,
@@ -497,16 +531,27 @@ export const actualizarProducto = async (req, res) => {
         descripcion?.trim() || null,
         unidad_base,
         stock_minimo,
-        imagen_url?.trim() || null,
+        actualizarImagen,
+        imagenFinal,
         id,
       ],
     );
 
-    if (resultado.rowCount === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Producto no encontrado",
-      });
+    // Si la actualización en BD fue confirmada y se reemplazó la imagen local previa,
+    // limpiamos el archivo físico anterior de forma segura solo si ningún otro producto lo referencia.
+    if (
+      actualizarImagen &&
+      imagenAnterior &&
+      imagenAnterior !== imagenFinal &&
+      imagenAnterior.startsWith("/uploads/productos/")
+    ) {
+      const refCheck = await pool.query(
+        "SELECT COUNT(*) AS total FROM productos WHERE imagen_url = $1 AND id <> $2",
+        [imagenAnterior, id]
+      );
+      if (Number(refCheck.rows[0]?.total || 0) === 0) {
+        eliminarImagenLocalSiExiste(imagenAnterior);
+      }
     }
 
     // Si se envía costo_unitario válido, actualizar o registrar en detalle_compras
@@ -886,6 +931,182 @@ export const purgarProductosInactivos = async (_req, res) => {
     return res.status(500).json({
       success: false,
       message: "Error interno al purgar los productos inactivos",
+    });
+  } finally {
+    cliente.release();
+  }
+};
+
+// GET /api/productos/codigo/:codigo
+// Busca un producto por código de barras directamente en PostgreSQL
+export const buscarProductoPorCodigo = async (req, res) => {
+  try {
+    const { codigo } = req.params;
+    if (!codigo || typeof codigo !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Código de barras no válido",
+      });
+    }
+
+    const codigoLimpio = codigo.trim();
+    const resultado = await pool.query(
+      `SELECT
+         pr.id AS presentacion_id,
+         pr.nombre AS presentacion_nombre,
+         pr.codigo_barras,
+         pr.precio_venta,
+         pr.factor_conversion,
+         pr.activo AS presentacion_activa,
+         COALESCE(pr.imagen_url, p.imagen_url) AS imagen_url,
+         p.id AS producto_id,
+         p.nombre AS producto_nombre,
+         p.descripcion,
+         p.stock_actual,
+         p.stock_minimo,
+         p.unidad_base,
+         p.activo AS producto_activo,
+         c.id AS categoria_id,
+         c.nombre AS categoria
+       FROM presentaciones pr
+       INNER JOIN productos p ON p.id = pr.producto_id
+       LEFT JOIN categorias c ON c.id = p.categoria_id
+       WHERE LOWER(TRIM(pr.codigo_barras)) = LOWER(TRIM($1))
+       LIMIT 1`,
+      [codigoLimpio]
+    );
+
+    if (resultado.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        encontrado: false,
+        message: "No se encontró ningún producto con el código de barras especificado",
+      });
+    }
+
+    const item = resultado.rows[0];
+    const esActivo = Boolean(item.producto_activo && item.presentacion_activa);
+
+    return res.status(200).json({
+      success: true,
+      encontrado: true,
+      activo: esActivo,
+      permitido_vender: esActivo && Number(item.stock_actual) > 0,
+      data: {
+        ...item,
+        activo: esActivo,
+        producto_activo: Boolean(item.producto_activo),
+        presentacion_activa: Boolean(item.presentacion_activa),
+      },
+    });
+  } catch (error) {
+    console.error("Error al buscar producto por código:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Error interno al buscar el producto",
+    });
+  }
+};
+
+// PATCH /api/productos/:id/reactivar
+// Reactiva de manera controlada un producto y sus presentaciones comerciales.
+// REGLA CRÍTICA: No reactiva indiscriminadamente presentaciones desactivadas de forma
+// independiente, salvo decisión explícita del administrador (reactivar_todas_presentaciones = true
+// o lista de presentaciones_ids específicas).
+export const reactivarProducto = async (req, res) => {
+  const cliente = await pool.connect();
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "El ID del producto no es válido",
+      });
+    }
+
+    const {
+      reactivar_todas_presentaciones = false,
+      presentaciones_ids = null,
+    } = req.body ?? {};
+
+    await cliente.query("BEGIN");
+
+    const prodRes = await cliente.query(
+      `UPDATE productos
+       SET activo = true
+       WHERE id = $1
+       RETURNING *`,
+      [id]
+    );
+
+    if (prodRes.rowCount === 0) {
+      await cliente.query("ROLLBACK");
+      return res.status(404).json({
+        success: false,
+        message: "Producto no encontrado",
+      });
+    }
+
+    let presReactivadas = [];
+    let mensaje = "Producto reactivado correctamente.";
+
+    if (Array.isArray(presentaciones_ids) && presentaciones_ids.length > 0) {
+      const idsValidos = presentaciones_ids
+        .map(Number)
+        .filter((n) => Number.isSafeInteger(n) && n > 0);
+
+      if (idsValidos.length > 0) {
+        const resPres = await cliente.query(
+          `UPDATE presentaciones
+           SET activo = true
+           WHERE producto_id = $1 AND id = ANY($2::bigint[])
+           RETURNING id, nombre, codigo_barras, activo`,
+          [id, idsValidos]
+        );
+        presReactivadas = resPres.rows;
+        mensaje = `Producto y ${presReactivadas.length} presentación(es) seleccionada(s) reactivadas correctamente.`;
+      }
+    } else if (reactivar_todas_presentaciones === true) {
+      // Decisión explícita del administrador para reactivar todo el catálogo del producto
+      const resPres = await cliente.query(
+        `UPDATE presentaciones
+         SET activo = true
+         WHERE producto_id = $1
+         RETURNING id, nombre, codigo_barras, activo`,
+        [id]
+      );
+      presReactivadas = resPres.rows;
+      mensaje = `Producto y todas sus ${presReactivadas.length} presentación(es) asociadas fueron reactivadas por decisión explícita.`;
+    } else {
+      // Modo seguro por defecto: se conserva el estado independiente de cada presentación
+      const resPresActuales = await cliente.query(
+        `SELECT id, nombre, codigo_barras, activo
+         FROM presentaciones
+         WHERE producto_id = $1
+         ORDER BY id ASC`,
+        [id]
+      );
+      presReactivadas = resPresActuales.rows;
+      mensaje =
+        "Producto reactivado correctamente. Las presentaciones conservaron su estado individual previo.";
+    }
+
+    await cliente.query("COMMIT");
+
+    return res.status(200).json({
+      success: true,
+      message: mensaje,
+      data: {
+        ...prodRes.rows[0],
+        presentaciones: presReactivadas,
+      },
+    });
+  } catch (error) {
+    await cliente.query("ROLLBACK");
+    console.error("Error al reactivar producto:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Error interno al reactivar el producto",
     });
   } finally {
     cliente.release();

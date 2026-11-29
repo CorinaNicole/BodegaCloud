@@ -15,6 +15,8 @@ import {
   Image as ImageIcon,
   ChevronDown,
   Check,
+  Upload,
+  Camera,
 } from "lucide-react";
 import { productosService } from "../../../services/productosService";
 import { presentacionesService } from "../../../services/presentacionesService";
@@ -48,6 +50,27 @@ export default function EditarProductoModal({
   const [unidadOpen, setUnidadOpen] = useState(false);
   const catRef = useRef(null);
   const unidadRef = useRef(null);
+
+  // Referencias para carga de imágenes (galería y cámara móvil)
+  const inputGaleriaRef = useRef(null);
+  const inputCamaraRef = useRef(null);
+
+  const handleSeleccionarArchivo = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 2 * 1024 * 1024) {
+      setError("La imagen supera el límite permitido de 2 MB.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setImagenUrl(reader.result);
+      setError("");
+    };
+    reader.readAsDataURL(file);
+  };
 
   useEffect(() => {
     function handleClickAfuera(e) {
@@ -383,31 +406,113 @@ export default function EditarProductoModal({
                   </p>
                 </div>
 
-                {/* URL de fotografía */}
-                <div>
-                  <label className="mb-1 block font-semibold text-slate-700 dark:text-text-primary">
-                    URL de fotografía del envase
+                {/* Fotografía del envase con previsualización, galería, cámara y enlace web */}
+                <div className="sm:col-span-2 space-y-2.5">
+                  {/* Inputs ocultos para selección de archivo o captura de cámara */}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    ref={inputGaleriaRef}
+                    onChange={handleSeleccionarArchivo}
+                    className="hidden"
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    ref={inputCamaraRef}
+                    onChange={handleSeleccionarArchivo}
+                    className="hidden"
+                  />
+
+                  <label className="block font-semibold text-slate-700 dark:text-text-primary">
+                    Fotografía del producto
                   </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="url"
-                      value={imagenUrl}
-                      onChange={(e) => setImagenUrl(e.target.value)}
-                      placeholder="https://... o Open Food Facts"
-                      className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 dark:border-border dark:bg-slate-900 dark:text-white"
-                    />
-                    {imagenUrl && (
-                      <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white p-0.5 dark:border-border">
+
+                  {/* Recuadro con borde punteado según diseño */}
+                  <div className="relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/20 dark:bg-indigo-950/20 p-4 text-center min-h-[160px] overflow-hidden transition">
+                    {imagenUrl ? (
+                      <div className="relative flex flex-col items-center justify-center w-full">
                         <img
                           src={imagenUrl}
-                          alt="Preview"
-                          className="h-full w-full object-contain"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                          }}
+                          alt="Vista previa"
+                          className="max-h-36 w-auto object-contain rounded-xl"
+                          onError={() => setError("No se pudo cargar la imagen desde el enlace web proporcionado.")}
                         />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setImagenUrl("");
+                            setError("");
+                          }}
+                          className="absolute -top-2 right-0 rounded-full bg-slate-900/80 p-1.5 text-white hover:bg-rose-600 shadow-md transition"
+                          title="Quitar fotografía"
+                        >
+                          <X size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => inputGaleriaRef.current?.click()}
+                          className="mt-2.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 hover:underline transition"
+                        >
+                          Cambiar imagen
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center py-2 text-slate-400 dark:text-slate-500">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-indigo-600 shadow-xs border border-indigo-100 dark:bg-[#1f2142] dark:text-indigo-400 dark:border-indigo-900/40 mb-2">
+                          <ImageIcon size={24} strokeWidth={1.8} />
+                        </div>
+                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                          Sin fotografía asignada
+                        </span>
+                        <span className="mt-0.5 text-[11px] text-slate-400">
+                          Sube una foto desde la galería, tómala con la cámara o ingresa un enlace
+                        </span>
                       </div>
                     )}
+                  </div>
+
+                  {/* Botones de acción rápida: Galería, Cámara y enlace en línea */}
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => inputGaleriaRef.current?.click()}
+                        className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-indigo-900/50 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition shadow-2xs active:scale-95"
+                      >
+                        <Upload size={14} />
+                        <span>Galería</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => inputCamaraRef.current?.click()}
+                        className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-indigo-900/50 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition shadow-2xs active:scale-95"
+                      >
+                        <Camera size={14} />
+                        <span>Tomar foto</span>
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="url"
+                        value={imagenUrl}
+                        onChange={(e) => setImagenUrl(e.target.value)}
+                        placeholder="O ingresa URL en línea (https://...)"
+                        className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 dark:border-border dark:bg-slate-900 dark:text-white"
+                      />
+                      {imagenUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setImagenUrl("")}
+                          className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-white"
+                          title="Limpiar URL"
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
 

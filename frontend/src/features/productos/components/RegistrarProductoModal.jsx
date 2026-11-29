@@ -13,6 +13,8 @@ import {
   Image as ImageIcon,
   Search,
   Link2,
+  Camera,
+  Upload,
 } from 'lucide-react';
 import { catalogoExternoService } from '../../../services/catalogoExternoService';
 import { productosService } from '../../../services/productosService';
@@ -20,6 +22,7 @@ import { categoriasService } from '../../../services/categoriasService';
 import { proveedoresService } from '../../../services/proveedoresService';
 import { useAuth } from '../../../hooks/useAuth';
 import CrearCategoriaModal from '../../categorias/components/CrearCategoriaModal';
+import BarcodeScannerModal from '../../../components/shared/BarcodeScannerModal';
 
 /**
  * Función de inferencia inteligente de categoría para bodegas peruanas.
@@ -160,11 +163,14 @@ export default function RegistrarProductoModal({
   const [dropdownUnidadAbierto, setDropdownUnidadAbierto] = useState(false);
   const [dropdownProvAbierto, setDropdownProvAbierto] = useState(false);
 
-  // Modal para agregar nueva categoría
+  // Modal para agregar nueva categoría y escáner de cámara
   const [modalCatAbierto, setModalCatAbierto] = useState(false);
+  const [escanerModalAbierto, setEscanerModalAbierto] = useState(false);
 
-  // Input file ref
+  // Input file refs para galería y cámara
   const fileInputRef = useRef(null);
+  const inputGaleriaRef = useRef(null);
+  const inputCamaraRef = useRef(null);
   const codigoInputRef = useRef(null);
   const nombreInputRef = useRef(null);
   const precioInputRef = useRef(null);
@@ -292,6 +298,13 @@ export default function RegistrarProductoModal({
     } finally {
       setBuscando(false);
     }
+  };
+
+  // Manejar lectura del escáner de cámara
+  const handleCodigoEscaneado = (code) => {
+    if (!code) return;
+    setCodigoBarras(code);
+    ejecutarBusqueda(code);
   };
 
   // Manejar subida de imagen local (FileReader a base64 / PNG o JPG máx 2 MB)
@@ -482,6 +495,23 @@ export default function RegistrarProductoModal({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-stretch">
               {/* COLUMNA IZQUIERDA: ENLACE DE IMAGEN EN LÍNEA Y PREVISUALIZACIÓN */}
               <div className="sm:col-span-4 flex flex-col justify-between space-y-3">
+                {/* Inputs de archivo ocultos para galería y cámara */}
+                <input
+                  type="file"
+                  accept="image/*"
+                  ref={inputGaleriaRef}
+                  onChange={handleSeleccionarArchivo}
+                  className="hidden"
+                />
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  ref={inputCamaraRef}
+                  onChange={handleSeleccionarArchivo}
+                  className="hidden"
+                />
+
                 {/* Recuadro de previsualización */}
                 <div className="relative flex flex-col items-center justify-center rounded-2xl border border-slate-200 dark:border-indigo-800/60 bg-slate-50/60 dark:bg-indigo-950/20 p-4 text-center min-h-[175px] flex-1 overflow-hidden transition">
                   {imagenUrl ? (
@@ -513,16 +543,38 @@ export default function RegistrarProductoModal({
                         Vista previa de fotografía
                       </span>
                       <span className="mt-0.5 text-[10px] text-slate-400 text-center max-w-[150px]">
-                        Ingresa el enlace web en el campo inferior
+                        Sube una foto o pega un enlace
                       </span>
                     </div>
                   )}
                 </div>
 
+                {/* Botones de acción rápida: Galería y Foto con cámara */}
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => inputGaleriaRef.current?.click()}
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-indigo-900/50 bg-white dark:bg-[#1a1c38] px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#25284f] transition shadow-2xs active:scale-95"
+                    title="Cargar foto del envase desde la galería del celular o PC"
+                  >
+                    <Upload size={13} />
+                    <span>Galería</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => inputCamaraRef.current?.click()}
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-indigo-900/50 bg-white dark:bg-[#1a1c38] px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#25284f] transition shadow-2xs active:scale-95"
+                    title="Tomar fotografía con la cámara del celular"
+                  >
+                    <Camera size={13} />
+                    <span>Tomar foto</span>
+                  </button>
+                </div>
+
                 {/* Campo de entrada para el enlace de imagen en línea */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Enlace de imagen en línea (URL)
+                    O enlace de imagen en línea (URL)
                   </label>
                   <div className="relative flex items-center">
                     <div className="pointer-events-none absolute left-3 flex items-center text-slate-400">
@@ -588,45 +640,57 @@ export default function RegistrarProductoModal({
                         API catálogo externo
                       </span>
                     </div>
-                    <div className="relative flex items-center">
-                      <div className="pointer-events-none absolute left-3 flex items-center text-slate-400">
-                        <ScanBarcode size={17} />
+                    <div className="flex items-center gap-1.5">
+                      <div className="relative flex-1 flex items-center">
+                        <div className="pointer-events-none absolute left-3 flex items-center text-slate-400">
+                          <ScanBarcode size={17} />
+                        </div>
+                        <input
+                          ref={codigoInputRef}
+                          type="text"
+                          value={codigoBarras}
+                          onChange={(e) => {
+                            setCodigoBarras(e.target.value);
+                            setCodigoYaRegistrado(false);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              ejecutarBusqueda(codigoBarras);
+                            }
+                          }}
+                          placeholder="Escanear o ingresar código"
+                          className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-20 text-xs sm:text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-[#2e3158] dark:bg-[#141529] dark:text-white dark:focus:ring-indigo-950/60 transition shadow-2xs font-mono"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => ejecutarBusqueda(codigoBarras)}
+                          disabled={buscando || !codigoBarras.trim()}
+                          className="absolute right-1.5 flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed text-white px-2 py-1 text-xs font-semibold shadow-xs transition"
+                          title="Buscar producto por código de barras en API externa"
+                        >
+                          {buscando ? (
+                            <>
+                              <Loader2 size={13} className="animate-spin" />
+                              <span className="text-[11px] hidden sm:inline">Buscando</span>
+                            </>
+                          ) : (
+                            <>
+                              <Search size={13} />
+                              <span className="text-[11px] hidden sm:inline">Buscar</span>
+                            </>
+                          )}
+                        </button>
                       </div>
-                      <input
-                        ref={codigoInputRef}
-                        type="text"
-                        value={codigoBarras}
-                        onChange={(e) => {
-                          setCodigoBarras(e.target.value);
-                          setCodigoYaRegistrado(false);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            ejecutarBusqueda(codigoBarras);
-                          }
-                        }}
-                        placeholder="Escanear o ingresar código"
-                        className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-24 text-xs sm:text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-[#2e3158] dark:bg-[#141529] dark:text-white dark:focus:ring-indigo-950/60 transition shadow-2xs font-mono"
-                      />
+
                       <button
                         type="button"
-                        onClick={() => ejecutarBusqueda(codigoBarras)}
-                        disabled={buscando || !codigoBarras.trim()}
-                        className="absolute right-1.5 flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 active:scale-95 disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed text-white px-2.5 py-1 text-xs font-semibold shadow-xs transition"
-                        title="Buscar producto por código de barras en API externa"
+                        onClick={() => setEscanerModalAbierto(true)}
+                        className="flex shrink-0 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 text-xs font-semibold text-indigo-700 dark:border-indigo-800/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/50 shadow-2xs transition active:scale-95"
+                        title="Escanear con cámara del celular"
                       >
-                        {buscando ? (
-                          <>
-                            <Loader2 size={13} className="animate-spin" />
-                            <span className="text-[11px]">Buscando</span>
-                          </>
-                        ) : (
-                          <>
-                            <Search size={13} />
-                            <span className="text-[11px]">Buscar</span>
-                          </>
-                        )}
+                        <Camera size={15} />
+                        <span className="hidden sm:inline">Cámara</span>
                       </button>
                     </div>
                   </div>
@@ -984,6 +1048,14 @@ export default function RegistrarProductoModal({
           nombreInicial={busquedaCat || ''}
         />
       )}
+
+      {/* MODAL DE ESCÁNER DE CÓDIGOS DE BARRAS */}
+      <BarcodeScannerModal
+        isOpen={escanerModalAbierto}
+        onClose={() => setEscanerModalAbierto(false)}
+        onScan={handleCodigoEscaneado}
+        titulo="Escanear código para nuevo producto"
+      />
     </div>
   );
 }

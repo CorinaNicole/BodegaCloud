@@ -7,6 +7,8 @@ import {
   actualizarProducto,
   obtenerProductoPorId,
   desactivarProducto,
+  reactivarProducto,
+  buscarProductoPorCodigo,
   eliminarProducto,
   purgarProductosInactivos,
 } from "../controllers/productos.controller.js";
@@ -23,6 +25,13 @@ router.use(verificarToken);
 
 // Administrador y Cajero pueden consultar productos
 router.get("/", autorizarRoles("ADMINISTRADOR", "CAJERO"), listarProductos);
+
+// Búsqueda por código de barras local (antes de :id)
+router.get(
+  "/codigo/:codigo",
+  autorizarRoles("ADMINISTRADOR", "CAJERO"),
+  buscarProductoPorCodigo,
+);
 
 // Registro atómico de producto base, presentación y stock inicial
 router.post(
@@ -46,6 +55,12 @@ router.patch(
   "/:id/desactivar",
   autorizarRoles("ADMINISTRADOR"),
   desactivarProducto,
+);
+
+router.patch(
+  "/:id/reactivar",
+  autorizarRoles("ADMINISTRADOR"),
+  reactivarProducto,
 );
 
 router.delete(

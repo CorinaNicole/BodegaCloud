@@ -17,6 +17,7 @@ import {
   ChevronDown,
   Trash2,
   Download,
+  Camera,
 } from "lucide-react";
 import { productosService } from "../../../services/productosService";
 import { presentacionesService } from "../../../services/presentacionesService";
@@ -25,6 +26,7 @@ import { useAuth } from "../../../hooks/useAuth";
 import { usePagination } from "../../../hooks/usePagination";
 import TablePagination from "../../../components/shared/TablePagination";
 import EditarProductoModal from "../components/EditarProductoModal";
+import BarcodeScannerModal from "../../../components/shared/BarcodeScannerModal";
 import { exportarProductosExcel } from "../../../utils/excelExport";
 
 const soles = (valor) =>
@@ -143,6 +145,16 @@ export default function ProductosPage() {
 
   // Exportación a Excel
   const [exportandoExcel, setExportandoExcel] = useState(false);
+  const [escanerModalAbierto, setEscanerModalAbierto] = useState(false);
+
+  // Callback al escanear un código de barras con la cámara
+  const handleCodigoEscaneado = (codigo) => {
+    if (!codigo) return;
+    setBusqueda(codigo);
+    setPestaña("presentaciones");
+    setMensajeExito(`Búsqueda aplicada para código de barras: ${codigo}`);
+    setTimeout(() => setMensajeExito(""), 4000);
+  };
 
   // Cargar datos
   const cargarDatos = useCallback(async () => {
@@ -563,6 +575,18 @@ export default function ProductosPage() {
             </button>
           )}
         </div>
+
+        {/* Botón Escanear con cámara del celular */}
+        <button
+          type="button"
+          onClick={() => setEscanerModalAbierto(true)}
+          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-3.5 py-2.5 text-xs font-semibold text-white shadow-2xs transition active:scale-95 shrink-0"
+          title="Abrir cámara del celular para escanear código de barras"
+        >
+          <Camera size={15} />
+          <span className="hidden sm:inline">Escanear con cámara</span>
+          <span className="sm:hidden">Escanear</span>
+        </button>
 
         {/* Filtro Bonito por Categoría (en pestaña productos) */}
         {pestaña === "productos" && (
@@ -1043,6 +1067,14 @@ export default function ProductosPage() {
           </div>
         </div>
       )}
+
+      {/* MODAL DE ESCÁNER DE CÓDIGOS DE BARRAS */}
+      <BarcodeScannerModal
+        isOpen={escanerModalAbierto}
+        onClose={() => setEscanerModalAbierto(false)}
+        onScan={handleCodigoEscaneado}
+        titulo="Escanear producto en catálogo"
+      />
     </div>
   );
 }

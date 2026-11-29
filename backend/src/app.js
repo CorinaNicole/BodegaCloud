@@ -13,11 +13,16 @@ import catalogoExternoRoutes from "./routes/catalogo-externo.routes.js";
 import usuariosRoutes from "./routes/usuarios.routes.js";
 import configuracionRoutes from "./routes/configuracion.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
+import uploadRoutes from "./routes/upload.routes.js";
+import { UPLOAD_DIR } from "./utils/imageStorage.js";
 
 const app = express();
 
 app.disable("x-powered-by");
-app.use(express.json({ limit: "100kb" }));
+app.use(express.json({ limit: "10mb" }));
+
+// Servir archivos multimedia e imágenes de productos de manera estática y persistente
+app.use("/uploads/productos", express.static(UPLOAD_DIR));
 
 // Verificar funcionamiento de la API
 app.get("/api/health", (_req, res) => {
@@ -65,5 +70,8 @@ app.use("/api/caja", cajaRoutes);
 
 // Rutas de catálogo externo (Open Food Facts / verificación local)
 app.use("/api/catalogo-externo", catalogoExternoRoutes);
+
+// Rutas de subida de imágenes y archivos
+app.use("/api/upload", uploadRoutes);
 
 export default app;

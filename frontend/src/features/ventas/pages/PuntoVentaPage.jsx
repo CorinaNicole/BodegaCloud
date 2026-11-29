@@ -32,6 +32,7 @@ import {
   Loader2,
   ReceiptText,
   Info,
+  Camera,
 } from "lucide-react";
 import { useAuth } from "../../../hooks/useAuth";
 import { cajaService } from "../../../services/cajaService";
@@ -39,8 +40,10 @@ import { presentacionesService } from "../../../services/presentacionesService";
 import { categoriasService } from "../../../services/categoriasService";
 import { productosService } from "../../../services/productosService";
 import { ventasService } from "../../../services/ventasService";
+import { catalogoExternoService } from "../../../services/catalogoExternoService";
 import TicketVentaModal from "../components/TicketVentaModal";
 import RegistrarProductoModal from "../../productos/components/RegistrarProductoModal";
+import BarcodeScannerModal from "../../../components/shared/BarcodeScannerModal";
 
 const soles = (valor) =>
   `S/ ${Number(valor || 0).toLocaleString("es-PE", {
@@ -106,6 +109,7 @@ export default function PuntoVentaPage() {
   // Detección de código de barras no registrado y modal de registro
   const [codigoNoRegistrado, setCodigoNoRegistrado] = useState(null);
   const [modalRegistroAbierto, setModalRegistroAbierto] = useState(false);
+  const [escanerModalAbierto, setEscanerModalAbierto] = useState(false);
 
   // Estados para ticket de venta
   const [ticketModalAbierto, setTicketModalAbierto] = useState(false);
@@ -316,34 +320,57 @@ export default function PuntoVentaPage() {
     }
   }
 
+  // Procesa un código de barras (desde lector óptico, teclado o cámara del celular)
+  const procesarCodigoBarras = async (codigoRaw) => {
+    const code = String(codigoRaw || "").trim();
+    if (!code) return;
+
+    // 1. Buscar en catálogo local de presentaciones activas
+    const coincidencia = catalogo.find(
+      (p) => p.codigo_barras && p.codigo_barras.toLowerCase() === code.toLowerCase()
+    );
+
+    if (coincidencia) {
+      const actual = Number(carrito[String(coincidencia.id)] || carrito[coincidencia.id] || 0);
+      if (coincidencia.stock > actual) {
+        cambiarCantidad(coincidencia.id, 1);
+        setBusqueda("");
+        setCodigoNoRegistrado(null);
+        setMensaje(`"${coincidencia.producto} (${coincidencia.nombre})" agregado al carrito.`);
+        setTipoMensaje("success");
+      } else {
+        setMensaje(`Stock agotado o insuficiente para "${coincidencia.producto}".`);
+        setTipoMensaje("error");
+      }
+      return;
+    }
+
+    // 2. Si no está en catálogo activo, consultar el backend para verificar si está desactivado o es externo
+    try {
+      const res = await catalogoExternoService.consultarCodigo(code);
+      if (res && res.ya_registrado) {
+        setMensaje(
+          `El producto "${res.data?.nombre || code}" se encuentra desactivado en el inventario y no se puede vender.`
+        );
+        setTipoMensaje("error");
+        setCodigoNoRegistrado(null);
+      } else {
+        // Código no registrado localmente
+        setCodigoNoRegistrado(code);
+        setMensaje("");
+      }
+    } catch {
+      // Fallback si la API externa no responde
+      setCodigoNoRegistrado(code);
+      setMensaje("");
+    }
+  };
+
   // Escaneo o envío de búsqueda por teclado (Enter)
   function manejarBusquedaKeyDown(e) {
     if (e.key === "Enter") {
       e.preventDefault();
-      const code = busqueda.trim();
-      if (!code) return;
-
-      const coincidencia = catalogo.find(
-        (p) => p.codigo_barras && p.codigo_barras.toLowerCase() === code.toLowerCase()
-      );
-
-      if (coincidencia) {
-        const actual = Number(carrito[String(coincidencia.id)] || carrito[coincidencia.id] || 0);
-        if (coincidencia.stock > actual) {
-          cambiarCantidad(coincidencia.id, 1);
-          setBusqueda("");
-          setCodigoNoRegistrado(null);
-          setMensaje(`"${coincidencia.producto} (${coincidencia.nombre})" agregado al carrito.`);
-          setTipoMensaje("success");
-        } else {
-          setMensaje(`Stock agotado o insuficiente para "${coincidencia.producto}".`);
-          setTipoMensaje("error");
-        }
-      } else {
-        // Código no registrado localmente en la base de datos
-        setCodigoNoRegistrado(code);
-        setMensaje("");
-      }
+      procesarCodigoBarras(busqueda);
     }
   }
 
@@ -760,11 +787,23 @@ export default function PuntoVentaPage() {
 
             <button
               type="button"
+              onClick={() => setEscanerModalAbierto(true)}
+              className="flex shrink-0 items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-3.5 sm:px-4 py-3 text-xs font-semibold text-white shadow-sm transition active:scale-95"
+              title="Abrir cámara del celular para escanear código de barras"
+            >
+              <Camera size={16} />
+              <span className="hidden sm:inline">Escanear con cámara</span>
+              <span className="sm:hidden">Escanear</span>
+            </button>
+
+            <button
+              type="button"
               onClick={enfocarLector}
               className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-surface px-4 py-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-[#2e3158] dark:bg-[#1e2040] dark:text-slate-200 dark:hover:bg-[#282b54] active:scale-95"
+              title="Enfocar buscador para lector óptico de mano o teclado (F2)"
             >
               <ScanBarcode size={16} />
-              Enfocar lector
+              <span className="hidden md:inline">Enfocar lector</span>
             </button>
           </div>
 
@@ -1356,6 +1395,14 @@ export default function PuntoVentaPage() {
         onSuccess={handleProductoRegistrado}
         codigoInicial={codigoNoRegistrado || ""}
         categorias={categoriasObj}
+      />
+
+      {/* MODAL DE ESCÁNER DE CÓDIGOS DE BARRAS CON CÁMARA */}
+      <BarcodeScannerModal
+        isOpen={escanerModalAbierto}
+        onClose={() => setEscanerModalAbierto(false)}
+        onScan={procesarCodigoBarras}
+        titulo="Escanear producto para la venta"
       />
     </div>
   );

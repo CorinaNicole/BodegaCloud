@@ -81,9 +81,18 @@ set "PGPASSWORD="
 
 if !DUMP_STATUS! equ 0 (
     echo.
-    echo [EXITO] Respaldo generado correctamente.
-    for %%F in ("%BACKUP_FILE%") do echo Archivo: %%~nxF [%%~zF bytes]
+    echo [EXITO] Respaldo de base de datos generado correctamente.
+    for %%F in ("%BACKUP_FILE%") do echo Archivo SQL: %%~nxF [%%~zF bytes]
     echo Ubicacion: %BACKUP_FILE%
+
+    rem Respaldo complementario de imagenes personalizadas de productos
+    if exist "%ROOT_DIR%backend\uploads" (
+        set "UPLOADS_ZIP=%BACKUP_DIR%\bodegacloud_uploads_%TIMESTAMP%.zip"
+        powershell -NoProfile -Command "if (Test-Path '%ROOT_DIR%backend\uploads\*') { Compress-Archive -Path '%ROOT_DIR%backend\uploads\*' -DestinationPath '!UPLOADS_ZIP!' -Force }" >nul 2>nul
+        if exist "!UPLOADS_ZIP!" (
+            for %%Z in ("!UPLOADS_ZIP!") do echo Archivo Imagenes: %%~nxZ [%%~zZ bytes]
+        )
+    )
 ) else (
     echo.
     echo [ERROR] Ocurrio un error al generar el respaldo con pg_dump [Codigo: !DUMP_STATUS!].

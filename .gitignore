@@ -20,14 +20,6 @@ coverage/
 # Archivos locales de desarrollo
 .vscode/
 
-# Variables de entorno y credenciales
-.env
-.env.*
-!.env.example
-
-# Dependencias
-node_modules/
-
 # Respaldos
 frontend-RESPALDO/
 database/backups/
@@ -36,3 +28,22 @@ database/backups/
 
 # Archivos locales de Bruno
 *.bru.bak
+
+# Archivos subidos y multimedia en tiempo de ejecucion (fotos de productos)
+backend/uploads/*
+!backend/uploads/.gitkeep
+!backend/uploads/productos/
+backend/uploads/productos/*
+!backend/uploads/productos/.gitkeep
+
+# Resultados y reportes de pruebas temporales
+**/*_results.json
+
+# Archivos de AWS Amplify en espera (Cloud Computing pausado)
+amplify.yml
+frontend/amplify.yml
+
+# Scripts temporales de diagnostico local
+backend/scripts/check_privs.js
+backend/scripts/check_users.js
+backend/scripts/update_negocio_default.js

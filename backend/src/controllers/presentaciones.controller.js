@@ -1,4 +1,5 @@
 import pool from "../config/database.js";
+import { procesarImagenEntrada } from "../utils/imageStorage.js";
 
 const validarId = (valor) => {
   const id = Number(valor);
@@ -58,11 +59,13 @@ const validarDatos = (body) => {
     };
   }
 
-  if (
-    imagen_url != null &&
-    (typeof imagen_url !== "string" || imagen_url.length > 1000)
-  ) {
-    return { error: "La URL de la imagen no es válida" };
+  let imagenFinal = null;
+  if (imagen_url != null && imagen_url !== "") {
+    try {
+      imagenFinal = procesarImagenEntrada(imagen_url, "pres");
+    } catch (imgErr) {
+      return { error: imgErr.message || "La imagen no es válida" };
+    }
   }
 
   return {
@@ -72,7 +75,7 @@ const validarDatos = (body) => {
       codigo_barras: codigo_barras?.trim() ?? null,
       factor_conversion: factor,
       precio_venta: precio,
-      imagen_url: imagen_url?.trim() || null,
+      imagen_url: imagenFinal,
     },
   };
 };
