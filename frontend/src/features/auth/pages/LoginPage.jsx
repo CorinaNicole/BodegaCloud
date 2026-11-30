@@ -58,21 +58,21 @@ function LoginPage() {
   return (
     <div className="flex min-h-screen bg-surface">
       {/* COLUMNA IZQUIERDA */}
-      <section className="login-panel relative isolate flex min-h-screen w-full flex-col bg-gradient-to-b from-violet-50 via-white to-white px-6 py-8 dark:from-[#211934] dark:via-surface dark:to-surface md:w-[46%] md:px-10 lg:px-12">
+      <section className="login-panel relative isolate flex min-h-screen w-full flex-col bg-gradient-to-b from-violet-50 via-white to-white px-4 sm:px-6 py-6 sm:py-8 dark:from-[#211934] dark:via-surface dark:to-surface md:w-[46%] md:px-10 lg:px-12">
         {/* LOGOTIPO */}
-        <div className="flex justify-center pt-5">
+        <div className="flex justify-center pt-3 sm:pt-5">
           <img
             src={logo}
             alt="BodegaCloud"
-            className="w-[500px] max-w-full h-auto -translate-x-4 object-contain dark:invert dark:hue-rotate-180"
+            className="w-[500px] max-w-full h-auto translate-x-0 md:-translate-x-4 object-contain dark:invert dark:hue-rotate-180"
           />
         </div>
 
         {/* FORMULARIO */}
-        <div className="mx-auto flex w-full max-w-[480px] translate-x-[10px] flex-1 flex-col justify-center pt-4 pb-12">
+        <div className="mx-auto flex w-full max-w-[480px] translate-x-0 md:translate-x-[10px] flex-1 flex-col justify-center pt-2 sm:pt-4 pb-8 sm:pb-12">
           <form
             onSubmit={handleSubmit}
-            className="space-y-5 rounded-3xl border border-violet-100 bg-surface p-5 shadow-xl shadow-violet-950/5 dark:border-border dark:shadow-black/25 sm:space-y-6 sm:p-9"
+            className="space-y-4 sm:space-y-6 rounded-3xl border border-violet-100 bg-surface p-4 sm:p-9 shadow-xl shadow-violet-950/5 dark:border-border dark:shadow-black/25"
           >
             <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-text-primary">
               Bienvenido de nuevo

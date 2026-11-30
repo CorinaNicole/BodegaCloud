@@ -464,7 +464,7 @@ export default function DashboardPage() {
 
           {/* Botón morado «+ Nueva venta» */}
           <Link
-            to="/ventas/nueva"
+            to="/punto-de-venta"
             className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 transition hover:bg-indigo-700 active:scale-95"
           >
             <Plus size={16} strokeWidth={2.5} />

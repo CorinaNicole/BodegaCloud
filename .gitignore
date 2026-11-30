@@ -47,3 +47,14 @@ frontend/amplify.yml
 backend/scripts/check_privs.js
 backend/scripts/check_users.js
 backend/scripts/update_negocio_default.js
+
+# Certificados SSL y claves criptográficas locales (Desarrollo HTTPS)
+certs/
+frontend/certs/
+*.key
+*.crt
+*.csr
+*.srl
+*.pem
+*.pfx
+

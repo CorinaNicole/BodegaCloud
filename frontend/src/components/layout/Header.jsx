@@ -73,7 +73,7 @@ function Header({ onMenuClick, onToggleTheme, darkMode }) {
           <Menu size={21} />
         </button>
 
-        <span className="truncate text-base font-semibold text-text-primary">
+        <span className="truncate text-sm sm:text-base font-semibold text-text-primary">
           {currentPage}
         </span>
       </div>

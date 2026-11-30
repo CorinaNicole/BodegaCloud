@@ -744,8 +744,85 @@ export default function VentasPage() {
           </div>
         </div>
 
-        {/* TABLA PRINCIPAL */}
-        <div className="overflow-x-auto">
+        {/* VISTA MÓVIL EN TARJETAS (MD:HIDDEN) */}
+        <div className="md:hidden divide-y divide-slate-100 dark:divide-border">
+          {cargando ? (
+            <div className="flex flex-col items-center justify-center p-8 text-slate-500">
+              <Loader2 size={24} className="animate-spin text-indigo-600 mb-2" />
+              <p className="text-xs">Cargando ventas...</p>
+            </div>
+          ) : visibles.length === 0 ? (
+            <div className="p-8 text-center text-slate-400">
+              <ReceiptText size={28} className="mx-auto mb-2 opacity-30" />
+              <p className="text-xs font-semibold">No se encontraron operaciones</p>
+            </div>
+          ) : (
+            visibles.map((v) => {
+              const esRegistrada = v.estado === "REGISTRADA";
+              const articulos = Number(v.cantidad_articulos || v.articulos || 0);
+              const pagosLista = Array.isArray(v.pagos) ? v.pagos : [];
+              const metodosUnicos = pagosLista.length
+                ? [...new Set(pagosLista.map((p) => p.metodo_pago))]
+                : [v.pago || "EFECTIVO"];
+
+              return (
+                <div
+                  key={`mob-v-${v.id}`}
+                  onClick={() => abrirDetalle(v)}
+                  className="p-4 space-y-2.5 transition active:bg-slate-50 dark:active:bg-slate-800/60 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-sm text-indigo-600 dark:text-indigo-400">
+                      #{String(v.id).padStart(6, "0")}
+                    </span>
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
+                        esRegistrada
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                          : "bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300"
+                      }`}
+                    >
+                      {esRegistrada ? "REGISTRADA" : "ANULADA"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-semibold text-slate-800 dark:text-text-primary">
+                        {formatearFechaPeru(v.fecha_venta || v.creado_en)} · {formatearHoraPeru(v.fecha_venta || v.creado_en)}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-text-secondary mt-0.5">
+                        {v.usuario || "Laura Marcelo"} · {articulos} {articulos === 1 ? "artículo" : "artículos"}
+                      </p>
+                    </div>
+                    <span className="text-lg font-extrabold text-slate-900 dark:text-white">
+                      {soles(v.total)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1 text-xs">
+                    <div className="flex flex-wrap gap-1">
+                      {metodosUnicos.map((m) => (
+                        <span
+                          key={m}
+                          className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        >
+                          {m}
+                        </span>
+                      ))}
+                    </div>
+                    <span className="text-indigo-600 dark:text-indigo-400 text-xs font-semibold flex items-center gap-1">
+                      Ver ticket →
+                    </span>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* TABLA PRINCIPAL (HIDDEN MD:BLOCK) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-xs">
             <thead className="bg-slate-50/80 font-medium text-slate-500 dark:bg-slate-800/50 dark:text-text-secondary">
               <tr>

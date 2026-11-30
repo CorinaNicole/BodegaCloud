@@ -12,8 +12,13 @@ export default defineConfig({
     watch: {
       usePolling: true,
     },
+    https: false,
     proxy: {
       '/api': {
+        target: process.env.VITE_API_TARGET || 'http://127.0.0.1:3001',
+        changeOrigin: true,
+      },
+      '/uploads': {
         target: process.env.VITE_API_TARGET || 'http://127.0.0.1:3001',
         changeOrigin: true,
       },

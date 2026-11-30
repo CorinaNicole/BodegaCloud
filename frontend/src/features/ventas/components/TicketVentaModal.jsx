@@ -210,7 +210,7 @@ export default function TicketVentaModal({
       `}</style>
 
       <div
-        className="relative my-8 flex w-full max-w-md flex-col items-center rounded-2xl bg-surface p-6 shadow-2xl transition dark:bg-slate-900"
+        className="relative my-4 sm:my-8 flex w-full max-w-md flex-col items-center rounded-2xl bg-surface p-3.5 sm:p-6 shadow-2xl transition dark:bg-slate-900 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Banner de éxito en caso de nueva venta */}

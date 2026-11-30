@@ -205,7 +205,7 @@ export default function EditarProductoModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* ENCABEZADO */}
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-border">
+        <div className="flex items-center justify-between border-b border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4 dark:border-border">
           <div className="flex items-center gap-2.5">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400">
               <Package size={20} />
@@ -231,7 +231,7 @@ export default function EditarProductoModal({
 
         {/* CONTENIDO FORMULARIO */}
         <form onSubmit={handleSubmit} className="flex flex-col">
-          <div className="max-h-[75vh] space-y-5 overflow-y-auto p-6 text-xs">
+          <div className="max-h-[75vh] space-y-5 overflow-y-auto p-4 sm:p-6 text-xs">
             {/* ALERTAS */}
             {error && (
               <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
@@ -627,7 +627,7 @@ export default function EditarProductoModal({
           </div>
 
           {/* BOTONES DE PIE */}
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/70 px-6 py-4 dark:border-border dark:bg-slate-900">
+          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/70 px-4 sm:px-6 py-3 sm:py-4 dark:border-border dark:bg-slate-900">
             <button
               type="button"
               disabled={guardando}

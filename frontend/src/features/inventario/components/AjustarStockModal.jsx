@@ -149,7 +149,7 @@ export default function AjustarStockModal({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg rounded-3xl border border-slate-200 dark:border-[#2e3158] bg-white dark:bg-[#181a33] p-6 text-slate-800 dark:text-white shadow-2xl transition"
+        className="relative w-full max-w-lg rounded-3xl border border-slate-200 dark:border-[#2e3158] bg-white dark:bg-[#181a33] p-4 sm:p-6 text-slate-800 dark:text-white shadow-2xl transition max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ENCABEZADO */}

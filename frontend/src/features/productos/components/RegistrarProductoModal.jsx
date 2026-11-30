@@ -437,7 +437,7 @@ export default function RegistrarProductoModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* 1. ENCABEZADO EXACTO SEGÚN DISEÑO */}
-        <div className="shrink-0 flex items-start justify-between border-b border-slate-100 px-7 pt-6 pb-4 dark:border-[#272948] bg-white dark:bg-[#181a33]">
+        <div className="shrink-0 flex items-start justify-between border-b border-slate-100 px-4 sm:px-7 pt-5 sm:pt-6 pb-3 sm:pb-4 dark:border-[#272948] bg-white dark:bg-[#181a33]">
           <div>
             {/* LÍNEA DECORATIVA MORADA SUPERIOR Y TEXTO NUEVO REGISTRO */}
             <div className="flex flex-col mb-1.5">
@@ -465,7 +465,7 @@ export default function RegistrarProductoModal({
         </div>
 
         {/* 2. CUERPO DEL MODAL CON SCROLL */}
-        <div className="flex-1 overflow-y-auto px-7 py-6 space-y-5">
+        <div className="flex-1 overflow-y-auto px-4 sm:px-7 py-4 sm:py-6 space-y-5">
           {/* MENSAJES DE ALERTA O NOTIFICACIÓN */}
           {error && (
             <div className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
@@ -999,7 +999,7 @@ export default function RegistrarProductoModal({
         </div>
 
         {/* 3. FOOTER CON BOTONES EXACTOS */}
-        <div className="shrink-0 flex flex-col gap-2.5 border-t border-slate-100 px-7 py-4 dark:border-[#272948] bg-white dark:bg-[#181a33]">
+        <div className="shrink-0 flex flex-col gap-2.5 border-t border-slate-100 px-4 sm:px-7 py-3 sm:py-4 dark:border-[#272948] bg-white dark:bg-[#181a33]">
           {error && (
             <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
               <AlertTriangle size={15} className="shrink-0 text-rose-600 dark:text-rose-400" />

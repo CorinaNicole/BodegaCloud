@@ -425,7 +425,70 @@ export default function ComprasPage() {
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            {/* VISTA MÓVIL EN TARJETAS (MD:HIDDEN) */}
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-border">
+              {paginationCompras.paginatedItems.map((c) => (
+                <div key={`mob-compra-${c.id}`} className="p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-bold text-sm text-indigo-600 dark:text-indigo-400">
+                      Compra #{c.id}
+                    </span>
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
+                        c.estado === 'REGISTRADA'
+                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                          : 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300'
+                      }`}
+                    >
+                      {c.estado}
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-bold text-slate-800 dark:text-text-primary">
+                        {c.proveedor_nombre || 'Proveedor general'}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-text-secondary mt-0.5">
+                        {c.tipo_comprobante} {c.numero_comprobante ? `(${c.numero_comprobante})` : ''} · {formatearFechaHora(c.fecha_compra || c.creado_en)}
+                      </p>
+                    </div>
+                    <span className="text-base font-extrabold text-slate-900 dark:text-white">
+                      {moneda(c.total)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-[10px] text-slate-400">
+                      Por: {c.usuario_nombre || 'Laura Marcelo'}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => abrirDetalle(c.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-border px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-text-secondary hover:bg-slate-50"
+                      >
+                        <Eye size={12} />
+                        <span>Ver</span>
+                      </button>
+                      {isAdmin && c.estado === 'REGISTRADA' && (
+                        <button
+                          type="button"
+                          onClick={() => setCompraAAnular(c)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-100"
+                        >
+                          <Ban size={12} />
+                          <span>Anular</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* VISTA ESCRITORIO EN TABLA (HIDDEN MD:BLOCK) */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-100 dark:border-border bg-slate-50 dark:bg-background/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-text-secondary">
                 <tr>

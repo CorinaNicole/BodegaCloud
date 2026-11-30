@@ -103,38 +103,45 @@ export default function TablePagination({
             <ChevronLeft size={15} />
           </button>
 
-          {/* Botones numéricos de página */}
-          {paginas.map((p, idx) => {
-            if (p === '...') {
-              return (
-                <span
-                  key={`dots-${idx}`}
-                  className="px-1 text-xs text-slate-400 dark:text-slate-500 select-none"
-                >
-                  ...
-                </span>
-              );
-            }
+          {/* Indicador compacto en móviles */}
+          <span className="sm:hidden px-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+            {page} / {totalPages || 1}
+          </span>
 
-            const esActiva = p === page;
-            return (
-              <button
-                key={p}
-                type="button"
-                disabled={disabled}
-                onClick={() => onPageChange?.(p)}
-                className={`flex h-8 min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-semibold transition cursor-pointer ${
-                  esActiva
-                    ? 'bg-indigo-600 text-white shadow-xs'
-                    : 'border border-slate-200 dark:border-[#272948] bg-white dark:bg-[#181a33] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.04]'
-                }`}
-                aria-current={esActiva ? 'page' : undefined}
-                aria-label={`Página ${p}`}
-              >
-                {p}
-              </button>
-            );
-          })}
+          {/* Botones numéricos de página en pantallas sm en adelante */}
+          <div className="hidden sm:flex items-center gap-1">
+            {paginas.map((p, idx) => {
+              if (p === '...') {
+                return (
+                  <span
+                    key={`dots-${idx}`}
+                    className="px-1 text-xs text-slate-400 dark:text-slate-500 select-none"
+                  >
+                    ...
+                  </span>
+                );
+              }
+
+              const esActiva = p === page;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onPageChange?.(p)}
+                  className={`flex h-8 min-w-[32px] items-center justify-center rounded-lg px-2 text-xs font-semibold transition cursor-pointer ${
+                    esActiva
+                      ? 'bg-indigo-600 text-white shadow-xs'
+                      : 'border border-slate-200 dark:border-[#272948] bg-white dark:bg-[#181a33] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/[0.04]'
+                  }`}
+                  aria-current={esActiva ? 'page' : undefined}
+                  aria-label={`Página ${p}`}
+                >
+                  {p}
+                </button>
+              );
+            })}
+          </div>
 
           {/* Botón Siguiente */}
           <button

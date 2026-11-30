@@ -905,7 +905,7 @@ export default function PuntoVentaPage() {
                       setMensaje(`"${pr.producto}" agregado al carrito.`);
                       setTipoMensaje("success");
                     }}
-                    className={`relative flex gap-3.5 rounded-2xl border border-slate-200 bg-surface p-3.5 shadow-sm transition-all hover:border-indigo-400 hover:shadow-md cursor-pointer select-none active:scale-[0.99] dark:border-[#272948] dark:bg-[#181a33] dark:hover:border-indigo-500/40 group ${
+                    className={`relative flex gap-2.5 sm:gap-3.5 rounded-2xl border border-slate-200 bg-surface p-2.5 sm:p-3.5 shadow-sm transition-all hover:border-indigo-400 hover:shadow-md cursor-pointer select-none active:scale-[0.99] dark:border-[#272948] dark:bg-[#181a33] dark:hover:border-indigo-500/40 group ${
                       agotado ? "opacity-60 cursor-not-allowed" : ""
                     } ${
                       cantidadEnCarrito > 0
@@ -914,7 +914,7 @@ export default function PuntoVentaPage() {
                     }`}
                   >
                     {/* Contenedor de miniatura/ícono de producto */}
-                    <div className="relative flex h-28 w-24 sm:h-30 sm:w-26 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 p-2 overflow-hidden dark:border-white/[0.05] dark:bg-white/[0.03]">
+                    <div className="relative flex h-24 w-20 sm:h-28 sm:w-24 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 p-1.5 sm:p-2 overflow-hidden dark:border-white/[0.05] dark:bg-white/[0.03]">
                       {pr.imagen_url ? (
                         <img
                           src={pr.imagen_url}
@@ -1024,7 +1024,10 @@ export default function PuntoVentaPage() {
         </div>
 
         {/* ZONA DERECHA: CARRITO Y COBRO («VENTA ACTUAL») */}
-        <aside className="sticky top-4 flex flex-col justify-between rounded-2xl border border-slate-200 bg-surface p-5 text-slate-800 shadow-lg dark:border-[#272948] dark:bg-[#181a33] dark:text-white dark:shadow-xl">
+        <aside
+          id="carrito-seccion"
+          className="sticky top-4 flex flex-col justify-between rounded-2xl border border-slate-200 bg-surface p-4 sm:p-5 text-slate-800 shadow-lg dark:border-[#272948] dark:bg-[#181a33] dark:text-white dark:shadow-xl scroll-mt-20"
+        >
           <div>
             {/* ENCABEZADO DEL CARRITO */}
             <div className="flex items-start justify-between">
@@ -1308,6 +1311,39 @@ export default function PuntoVentaPage() {
           </div>
         </aside>
       </div>
+
+      {/* BARRA FLOTANTE MÓVIL DE ACCESO RÁPIDO AL CARRITO */}
+      {unidades > 0 && (
+        <div className="fixed bottom-3 inset-x-3 z-40 xl:hidden">
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-indigo-700 via-indigo-600 to-purple-700 p-3 sm:p-3.5 text-white shadow-2xl shadow-indigo-950/60 border border-indigo-400/30 backdrop-blur-md">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15">
+                <ShoppingCart size={18} />
+                <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold">
+                  {unidades}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase font-bold tracking-wider text-indigo-200">
+                  {unidades} {unidades === 1 ? "artículo" : "artículos"}
+                </p>
+                <p className="text-sm sm:text-base font-extrabold truncate">{soles(total)}</p>
+              </div>
+            </div>
+            <a
+              href="#carrito-seccion"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById("carrito-seccion")?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50 shadow-sm active:scale-95 shrink-0"
+            >
+              <span>Ver carrito</span>
+              <ArrowRight size={14} />
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* MODAL DE VENTAS EN ESPERA */}
       {mostrarEspera && (

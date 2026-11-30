@@ -659,7 +659,131 @@ export default function InventarioPage() {
 
             {/* TABLA DE EXISTENCIAS FÍSICAS */}
             <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs dark:border-[#272948] dark:bg-[#181a33]">
-              <div className="overflow-x-auto">
+              {/* VISTA MÓVIL EN TARJETAS (MD:HIDDEN) */}
+              <div className="md:hidden divide-y divide-slate-100 dark:divide-[#272948]">
+                {cargando ? (
+                  <div className="py-12 text-center text-slate-400 dark:text-slate-500">
+                    <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-indigo-600" />
+                    <p className="font-medium text-xs">Consultando existencias en PostgreSQL...</p>
+                  </div>
+                ) : productosFiltrados.length === 0 ? (
+                  <div className="p-8 text-center text-slate-400 dark:text-slate-500">
+                    <Boxes size={32} className="mx-auto mb-2 opacity-30" />
+                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                      No se encontraron productos
+                    </p>
+                  </div>
+                ) : (
+                  paginationExistencias.paginatedItems.map((p) => {
+                    const stock = Number(p.stock_actual || 0);
+                    const min = Number(p.stock_minimo || 0);
+                    const barcode = codigosPorProducto.get(p.id);
+                    const estado = stock <= 0 ? 'Agotado' : stock <= min ? 'Stock bajo' : 'Disponible';
+                    const metaSalud = Math.max(min * 2, 10);
+                    const porcentajeSalud = Math.min(100, Math.round((stock / metaSalud) * 100));
+
+                    return (
+                      <div key={`mob-${p.id}`} className="p-4 space-y-3">
+                        <div className="flex items-start gap-3">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1 overflow-hidden shadow-2xs dark:border-[#272948] dark:bg-[#181a33]">
+                            {p.imagen_url ? (
+                              <img
+                                src={p.imagen_url}
+                                alt={p.nombre}
+                                className="h-full w-full object-contain"
+                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                              />
+                            ) : (
+                              <Package size={22} className="text-slate-400" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-purple-400">
+                                {p.categoria || 'Sin categoría'}
+                              </span>
+                              <span
+                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${
+                                  estado === 'Disponible'
+                                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                                    : estado === 'Stock bajo'
+                                    ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300'
+                                    : 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300'
+                                }`}
+                              >
+                                <span className={`h-1.5 w-1.5 rounded-full ${
+                                  estado === 'Disponible' ? 'bg-emerald-500' : estado === 'Stock bajo' ? 'bg-amber-500' : 'bg-rose-500'
+                                }`} />
+                                {estado}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-xs font-bold text-slate-900 dark:text-white line-clamp-1">
+                              {p.nombre}
+                            </p>
+                            {barcode && (
+                              <p className="mt-0.5 text-[10px] font-mono text-slate-400 dark:text-slate-500">
+                                {barcode}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-[#141529] p-2.5 text-xs">
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">Stock actual</span>
+                            <span className={`font-mono font-bold text-sm ${
+                              stock <= 0 ? 'text-rose-600 dark:text-rose-400' : stock <= min ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white'
+                            }`}>
+                              {stock.toLocaleString('es-PE', { maximumFractionDigits: 3 })} {p.unidad_base || 'UND'}
+                            </span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-[10px] text-slate-400 block">Stock mínimo</span>
+                            <span className="font-mono font-medium text-slate-600 dark:text-slate-300 text-xs">
+                              {min.toLocaleString('es-PE', { maximumFractionDigits: 3 })} {p.unidad_base || 'UND'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden dark:bg-slate-800">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                stock <= 0 ? 'bg-rose-500 w-0' : stock <= min ? 'bg-amber-500' : 'bg-emerald-500'
+                              }`}
+                              style={{ width: `${porcentajeSalud}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        {isAdmin && (
+                          <div className="flex items-center justify-end gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => handleAbrirAjuste(p.id)}
+                              className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-indigo-400 hover:text-indigo-600 dark:border-[#272948] dark:bg-[#141529] dark:text-slate-300"
+                            >
+                              <SlidersHorizontal size={12} />
+                              <span>Ajustar stock</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSolicitarEliminar(p)}
+                              className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-[#272948] dark:bg-[#141529]"
+                              aria-label={`Eliminar ${p.nombre}`}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* VISTA ESCRITORIO EN TABLA (HIDDEN MD:BLOCK) */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-100 bg-slate-50/70 dark:border-[#272948] dark:bg-[#141529]/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <tr>

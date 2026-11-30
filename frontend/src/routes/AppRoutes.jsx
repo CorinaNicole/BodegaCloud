@@ -59,6 +59,7 @@ function AppRoutes({ darkMode, onToggleTheme }) {
 
         {/* 2. NUEVA VENTA */}
         <Route path="/punto-de-venta" element={<PuntoVentaPage />} />
+        <Route path="/ventas/nueva" element={<Navigate to="/punto-de-venta" replace />} />
 
         {/* 3. HISTORIAL DE VENTAS */}
         <Route path="/ventas" element={<VentasPage />} />
